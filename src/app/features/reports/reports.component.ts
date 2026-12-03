@@ -127,7 +127,7 @@ export class ReportsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   filters: ReportFilter = {
     filterType: 'TODAY',
-    session: new Date().getFullYear().toString(),
+    session: '2027',
     search: '',
     page: 0,
     size: 30
@@ -146,7 +146,7 @@ export class ReportsComponent implements OnInit, OnDestroy, AfterViewInit {
 
   // Session Comparison State
   comparisonPrevSession = (new Date().getFullYear() - 1).toString();
-  comparisonCurrSession = new Date().getFullYear().toString();
+  comparisonCurrSession = '2027';
   comparisonDate = new Date().toISOString().split('T')[0];
   comparisonData: any[] = [];
   comparisonSummary = {
@@ -396,7 +396,7 @@ export class ReportsComponent implements OnInit, OnDestroy, AfterViewInit {
   private generateSessions() {
     const currentYear = new Date().getFullYear();
     const years = ['OVERALL'];
-    for (let i = 5; i >= 0; i--) {
+    for (let i = 5; i >= -1; i--) {
       years.push((currentYear - i).toString());
     }
     this.sessions = years;

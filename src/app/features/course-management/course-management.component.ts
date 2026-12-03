@@ -122,7 +122,7 @@ export class CourseManagementComponent implements OnInit, OnDestroy {
 
   generateSessions(): void {
     const currentYear = new Date().getFullYear();
-    for (let i = 0; i < 5; i++) {
+    for (let i = -1; i < 5; i++) {
       this.availableSessions.push((currentYear - i).toString());
     }
   }

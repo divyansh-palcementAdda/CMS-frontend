@@ -815,11 +815,15 @@
                                         <select [(ngModel)]="filters.filterType" (change)="onDateFilterChange()">
                                             <option value="TODAY">Today</option>
                                             <option value="YESTERDAY">Yesterday</option>
-                                            <option value="THIS_WEEK" *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">This Week</option>
-                                            <option value="THIS_MONTH" *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">This Month</option>
+                                            <option value="THIS_WEEK"
+                                                *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">This Week</option>
+                                            <option value="THIS_MONTH"
+                                                *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">This Month</option>
                                             <option value="ALL_TIME">All Time</option>
                                             <option value="CUSTOM_DATE">Custom Date</option>
-                                            <option value="CUSTOM_DATE_TIME" *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">Custom Date & Time</option>
+                                            <option value="CUSTOM_DATE_TIME"
+                                                *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">Custom Date & Time
+                                            </option>
                                         </select>
                                     </div>
                                     <div class="control-item" *ngIf="activeReport !== 'COURSE_TARGET_ACHIEVEMENT'">
@@ -830,11 +834,15 @@
                                         </select>
                                     </div>
                                     <!-- Target Achievement Specific Admin Controls -->
-                                    <ng-container *ngIf="activeReport === 'COURSE_TARGET_ACHIEVEMENT' && isSchedulerAdmin">
-                                        <button class="btn-sync" (click)="openSchedulerModal()" title="Scheduler Settings" style="background: var(--slate-100); color: var(--slate-700);">
+                                    <ng-container
+                                        *ngIf="activeReport === 'COURSE_TARGET_ACHIEVEMENT' && isSchedulerAdmin">
+                                        <button class="btn-sync" (click)="openSchedulerModal()"
+                                            title="Scheduler Settings"
+                                            style="background: var(--slate-100); color: var(--slate-700);">
                                             <span class="material-symbols-outlined">settings</span>
                                         </button>
-                                        <button class="btn-sync" (click)="openBackfillModal()" title="Rebuild History" style="background: var(--primary-light); color: var(--primary);">
+                                        <button class="btn-sync" (click)="openBackfillModal()" title="Rebuild History"
+                                            style="background: var(--primary-light); color: var(--primary);">
                                             <span class="material-symbols-outlined">restart_alt</span>
                                         </button>
                                     </ng-container>
@@ -1272,7 +1280,9 @@
                                                 <div class="program-info">
                                                     <span class="p-name">
                                                         {{d.studentName}}
-                                                        <span *ngIf="d.isLateralEntry" class="lateral-badge-mini" [title]="d.lateralEntryRemark || 'Lateral Entry'" style="display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: #7c3aed; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 4px; padding: 1px 5px; margin-left: 6px;">LATERAL</span>
+                                                        <span *ngIf="d.isLateralEntry" class="lateral-badge-mini"
+                                                            [title]="d.lateralEntryRemark || 'Lateral Entry'"
+                                                            style="display: inline-flex; align-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: #7c3aed; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 4px; padding: 1px 5px; margin-left: 6px;">LATERAL</span>
                                                     </span>
                                                     <span class="p-category">{{d.enrollmentNumber}} &bull;
                                                         {{d.mobileNumber}}</span>
@@ -2039,7 +2049,8 @@
 
             <div class="panel-body">
                 <p style="margin-bottom: 16px; font-size: 13px; color: var(--slate-600); line-height: 1.5;">
-                    Regenerate daily target snapshots for the specified date range. This will recalculate progress using the business configuration active during each date. Existing snapshots in the range will be updated.
+                    Regenerate daily target snapshots for the specified date range. This will recalculate progress using
+                    the business configuration active during each date. Existing snapshots in the range will be updated.
                 </p>
                 <div class="date-inputs-group">
                     <div class="date-input-field">
@@ -2058,7 +2069,8 @@
                     </div>
                 </div>
 
-                <div class="validation-message-container" *ngIf="backfillValidationError" style="margin-top: 12px; display: flex; align-items: center; gap: 6px; color: var(--danger); font-size: 12px; font-weight: 500;">
+                <div class="validation-message-container" *ngIf="backfillValidationError"
+                    style="margin-top: 12px; display: flex; align-items: center; gap: 6px; color: var(--danger); font-size: 12px; font-weight: 500;">
                     <span class="material-symbols-outlined" style="font-size: 16px;">error</span>
                     <span class="message-text">{{backfillValidationError}}</span>
                 </div>
@@ -2099,14 +2111,16 @@
                         <label>Business Day Start Time</label>
                         <div class="input-wrapper">
                             <span class="material-symbols-outlined input-icon">schedule</span>
-                            <input type="time" [(ngModel)]="schedulerConfig.businessDayStartTime" (change)="validateSchedulerConfig()">
+                            <input type="time" [(ngModel)]="schedulerConfig.businessDayStartTime"
+                                (change)="validateSchedulerConfig()">
                         </div>
                     </div>
                     <div class="date-input-field" style="width: 100%;">
                         <label>Business Day End Time</label>
                         <div class="input-wrapper">
                             <span class="material-symbols-outlined input-icon">schedule</span>
-                            <input type="time" [(ngModel)]="schedulerConfig.businessDayEndTime" (change)="validateSchedulerConfig()">
+                            <input type="time" [(ngModel)]="schedulerConfig.businessDayEndTime"
+                                (change)="validateSchedulerConfig()">
                         </div>
                         <!-- <p style="font-size: 11px; color: var(--slate-500); margin-top: 4px; line-height: 1.4;">
                             Default: Start 19:00:00 (7:00 PM), End 18:59:59 (6:59:59 PM next day) to run overnight business day.
@@ -2116,23 +2130,30 @@
                         <label>Scheduler Daily Execution Time</label>
                         <div class="input-wrapper">
                             <span class="material-symbols-outlined input-icon">alarm</span>
-                            <input type="time" [(ngModel)]="schedulerConfig.schedulerExecutionTime" (change)="validateSchedulerConfig()">
+                            <input type="time" [(ngModel)]="schedulerConfig.schedulerExecutionTime"
+                                (change)="validateSchedulerConfig()">
                         </div>
                     </div>
-                    <div class="date-input-field" style="width: 100%;" >
+                    <div class="date-input-field" style="width: 100%;">
                         <label>Time Zone</label>
                         <div class="input-wrapper">
                             <span class="material-symbols-outlined input-icon">language</span>
-                            <input disabled type="text" [(ngModel)]="schedulerConfig.timeZone" (change)="validateSchedulerConfig()" placeholder="e.g. Asia/Kolkata">
+                            <input disabled type="text" [(ngModel)]="schedulerConfig.timeZone"
+                                (change)="validateSchedulerConfig()" placeholder="e.g. Asia/Kolkata">
                         </div>
                     </div>
-                    <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
-                        <label style="font-size: 11px; font-weight: 800; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.05em; padding-left: 2px; margin-bottom: 0;">Enable Daily Scheduler Snapshots</label>
-                        <input type="checkbox" [(ngModel)]="schedulerConfig.schedulerEnabled" style="width: 20px; height: 20px; cursor: pointer;">
+                    <div
+                        style="width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 8px;">
+                        <label
+                            style="font-size: 11px; font-weight: 800; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.05em; padding-left: 2px; margin-bottom: 0;">Enable
+                            Daily Scheduler Snapshots</label>
+                        <input type="checkbox" [(ngModel)]="schedulerConfig.schedulerEnabled"
+                            style="width: 20px; height: 20px; cursor: pointer;">
                     </div>
                 </div>
 
-                <div class="validation-message-container" *ngIf="schedulerValidationError" style="margin-top: 12px; display: flex; align-items: center; gap: 6px; color: var(--danger); font-size: 12px; font-weight: 500;">
+                <div class="validation-message-container" *ngIf="schedulerValidationError"
+                    style="margin-top: 12px; display: flex; align-items: center; gap: 6px; color: var(--danger); font-size: 12px; font-weight: 500;">
                     <span class="material-symbols-outlined" style="font-size: 16px;">error</span>
                     <span class="message-text">{{schedulerValidationError}}</span>
                 </div>
@@ -2142,8 +2163,7 @@
                 <button class="btn-panel-action secondary" (click)="closeSchedulerModal()">
                     Cancel
                 </button>
-                <button class="btn-panel-action primary"
-                    [disabled]="!!schedulerValidationError || schedulerSaving"
+                <button class="btn-panel-action primary" [disabled]="!!schedulerValidationError || schedulerSaving"
                     (click)="submitSchedulerConfig()">
                     {{ schedulerSaving ? 'Saving...' : 'Save Settings' }}
                 </button>
