@@ -75,6 +75,7 @@ export interface AdmissionItem {
 
   consultancyId?: number;
   consultancyName?: string;
+  consultancyContactNumber?: string;
 
   admittedByUserId?: number;
   admittedByUserName?: string;
