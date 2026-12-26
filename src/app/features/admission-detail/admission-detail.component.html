@@ -536,7 +536,19 @@
                   <option value="PAID" *ngIf="detail.commissionStatus !== 'PENDING'">Paid</option>
                 </select>
               </div>
-              <div class="commission-footer mt-15">
+              <div class="commission-footer mt-15" style="flex-wrap: wrap;">
+                <div class="comm-box slate-comm">
+                  <label>Consultancy</label>
+                  <div class="comm-val">{{ detail.consultancyName || 'N/A' }}</div>
+                </div>
+                <div class="comm-box indigo-comm">
+                  <label>Academic Session</label>
+                  <div class="comm-val">{{ detail.session || 'N/A' }}</div>
+                </div>
+                <div class="comm-box purple-comm">
+                  <label>Applicable Commission %</label>
+                  <div class="comm-val">{{ detail.commissionPercentage != null ? (detail.commissionPercentage + '%') : 'N/A' }}</div>
+                </div>
                 <div class="comm-box blue-comm">
                   <label>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -545,9 +557,9 @@
                       <path d="M4 6v12c0 1.1.9 2 2 2h14v-4"></path>
                       <path d="M18 12a2 2 0 0 0-2 2c0 1.1.9 2 2 2h4v-4h-4z"></path>
                     </svg>
-                    Commission Amount
+                    Calculated Commission Amount
                   </label>
-                  <div class="comm-val">₹ {{ detail.commissionAmount || 0 | number: '1.0-0' }}</div>
+                  <div class="comm-val">₹ {{ detail.commissionAmount || 0 | number: '1.0-2' }}</div>
                 </div>
                 <div class="comm-box teal-comm" *ngIf="detail.commissionStatus === 'PAID'">
                   <label>

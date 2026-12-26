@@ -153,6 +153,26 @@ export interface YearlyAdmission {
   courseCount: number;
 }
 
+export interface ConsultancyCommissionDeal {
+  id?: number;
+  consultancyId?: number;
+  consultancyName?: string;
+  session: string;
+  commissionPercentage: number;
+  createdAt?: string;
+  updatedAt?: string;
+  createdBy?: string;
+  updatedBy?: string;
+  recalculatedStudentsCount?: number;
+}
+
+export interface ConsultancyCommissionDealRequest {
+  session: string;
+  commissionPercentage?: number;
+  continueFromPreviousDeal?: boolean;
+  sourceSession?: string;
+}
+
 export interface ConsultancyDetail extends ConsultancyDTO {
   financials: ConsultancyFinancials;
   quickStats: {
@@ -172,4 +192,7 @@ export interface ConsultancyDetail extends ConsultancyDTO {
   cancelledApplicationsList?: ConsultancyAdmission[];
   totalAdmissionsList?: ConsultancyAdmission[];
   cancelledAdmissionsList?: ConsultancyAdmission[];
+  commissionDeals?: ConsultancyCommissionDeal[];
+  effectiveCurrentCommissionPercentage?: number;
+  currentDealSession?: string | null;
 }

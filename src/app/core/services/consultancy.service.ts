@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { ConsultancyDTO, ConsultancyItem, ConsultancyPageData, ConsultancyStats, ConsultancyDetail, ConsultancyPageRequest, PageResponse } from '../models/consultancy.model';
+import { ConsultancyDTO, ConsultancyItem, ConsultancyPageData, ConsultancyStats, ConsultancyDetail, ConsultancyPageRequest, PageResponse, ConsultancyCommissionDeal, ConsultancyCommissionDealRequest } from '../models/consultancy.model';
 
 @Injectable({
   providedIn: 'root'
@@ -336,7 +336,10 @@ export class ConsultancyService {
             sNo: index + 1
           })),
 
-          yearlyAdmissions: data.yearlyAdmissions || []
+          yearlyAdmissions: data.yearlyAdmissions || [],
+          commissionDeals: data.commissionDeals || [],
+          effectiveCurrentCommissionPercentage: data.effectiveCurrentCommissionPercentage,
+          currentDealSession: data.currentDealSession || null
         };
       })
     );
@@ -409,5 +412,27 @@ export class ConsultancyService {
       params,
       responseType: 'blob'
     });
+  }
+
+  // ── Session-Wise Commission Deals ──────────────────────────────────────────
+
+  getCommissionDeals(consultancyId: number, session?: string): Observable<ConsultancyCommissionDeal[]> {
+    const params: any = {};
+    if (session) params.session = session;
+    return this.http.get<any>(`${this.apiUrl}/${consultancyId}/commission-deals`, { params }).pipe(
+      map(res => res?.data ?? res ?? [])
+    );
+  }
+
+  createCommissionDeal(consultancyId: number, payload: ConsultancyCommissionDealRequest): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/${consultancyId}/commission-deals`, payload);
+  }
+
+  updateCommissionDeal(consultancyId: number, dealId: number, payload: ConsultancyCommissionDealRequest): Observable<any> {
+    return this.http.put<any>(`${this.apiUrl}/${consultancyId}/commission-deals/${dealId}`, payload);
+  }
+
+  deleteCommissionDeal(consultancyId: number, dealId: number): Observable<any> {
+    return this.http.delete<any>(`${this.apiUrl}/${consultancyId}/commission-deals/${dealId}`);
   }
 }

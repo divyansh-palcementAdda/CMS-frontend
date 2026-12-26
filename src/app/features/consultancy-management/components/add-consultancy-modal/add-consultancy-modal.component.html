@@ -159,9 +159,10 @@
           </div>
 
           <div class="form-group">
-            <label>Commission % <span class="req">*</span></label>
+            <label>Global Commission % <span class="req">*</span></label>
             <input type="number" formControlName="commissionPercentage" placeholder="0.00" min="0" max="100" step="0.1"
               [class.error-input]="backendErrors['commissionPercentage']">
+            <small class="hint-text">Fallback commission when no session-wise deal exists. Updating recalculates affected students.</small>
             <small class="error-text" *ngIf="backendErrors['commissionPercentage']">{{
               backendErrors['commissionPercentage'] }}</small>
           </div>
@@ -273,6 +274,41 @@
               }}</small>
           </div>
 
+          <!-- Session-Wise Commission Deals (Edit Mode) -->
+          <div class="form-group full-width deals-section" *ngIf="consultancyId">
+            <div class="deals-header">
+              <div>
+                <label>Session-Wise Commission Deals</label>
+                <small class="hint-text">Override the global fallback commission for specific academic sessions.</small>
+              </div>
+              <button type="button" class="btn-add-deal-sm" (click)="openAddDealModal()">+ Add Commission Deal</button>
+            </div>
+            <div class="deals-table-wrap">
+              <table class="deals-table">
+                <thead>
+                  <tr>
+                    <th>Session</th>
+                    <th>Commission %</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let deal of commissionDeals">
+                    <td><strong>{{ deal.session }}</strong></td>
+                    <td><span class="deal-pct-badge">{{ deal.commissionPercentage }}%</span></td>
+                    <td class="text-right">
+                      <button type="button" class="deal-action-btn edit" (click)="openEditDealModal(deal)">Edit</button>
+                      <button type="button" class="deal-action-btn delete" (click)="deleteDeal(deal)">Delete</button>
+                    </td>
+                  </tr>
+                  <tr *ngIf="commissionDeals.length === 0">
+                    <td colspan="3" class="empty-deals">No session-wise deals configured.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
         </div>
 
         <!-- Footer -->
@@ -358,3 +394,13 @@
     </div>
   </div>
 </div>
+
+<app-commission-deal-modal
+  *ngIf="showDealModal && consultancyId"
+  [consultancyId]="consultancyId"
+  [deal]="editingDeal"
+  [existingDeals]="commissionDeals"
+  [globalCommissionPercentage]="consultancyForm.get('commissionPercentage')?.value"
+  (close)="closeDealModal()"
+  (saved)="onDealSaved()">
+</app-commission-deal-modal>

@@ -159,9 +159,9 @@
           <!-- Stats Column (Right) -->
           <div class="stats-column">
             <div class="commission-card-premium">
-              <span class="label">Commission Percentage</span>
-              <span class="amount">{{ consultancy.commissionPercentage }} %</span>
-              <span class="description">per successful enrollment</span>
+              <span class="label">{{ displayedCommissionLabel }}</span>
+              <span class="amount">{{ displayedCommissionPercentage }} %</span>
+              <span class="description">{{ displayedCommissionDescription }}</span>
             </div>
 
             <div class="quick-stats-card">
@@ -289,6 +289,58 @@
           </div>
         </div>
 
+        <!-- Session-Wise Commission Deals -->
+        <div class="table-card mb-32">
+          <div class="table-header-row">
+            <div>
+              <h3>Session-Wise Commission Deals</h3>
+              <span class="deal-subtitle">Overrides the global fallback ({{ consultancy.commissionPercentage ?? 0 }}%) for specific academic sessions</span>
+            </div>
+            <div class="table-tools">
+              <button class="btn-add-deal" (click)="openAddCommissionDeal()">
+                <span class="material-symbols-outlined">add</span>
+                Add Commission Deal
+              </button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead class="blue-header">
+                <tr>
+                  <th>S.No</th>
+                  <th>Academic Session</th>
+                  <th>Commission %</th>
+                  <th>Updated By</th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let deal of commissionDeals; let i = index">
+                  <td>{{ i + 1 }}</td>
+                  <td class="bold-text">{{ deal.session }}</td>
+                  <td><span class="commission-pill">{{ deal.commissionPercentage }}%</span></td>
+                  <td>{{ deal.updatedBy || deal.createdBy || 'System' }}</td>
+                  <td class="text-center">
+                    <div class="action-tools">
+                      <div class="tool-btn" (click)="openEditCommissionDeal(deal)" title="Edit Deal">
+                        <span class="material-symbols-outlined">edit</span>
+                      </div>
+                      <div class="tool-btn delete-btn" (click)="deleteCommissionDeal(deal)" title="Delete Deal">
+                        <span class="material-symbols-outlined">delete</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+                <tr *ngIf="commissionDeals.length === 0">
+                  <td colspan="5" class="empty-state">
+                    No session-wise commission deals configured. All sessions use the global fallback ({{ consultancy.commissionPercentage ?? 0 }}%).
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- Yearly Admission Table -->
         <div class="table-card mb-32">
           <div class="table-header-row">
@@ -390,6 +442,7 @@
                   <th>Name</th>
                   <th>Course</th>
                   <th>Fee Status</th>
+                  <th>Commission %</th>
                   <th>Commission Status</th>
                   <th>Commission Amount</th>
                   <th>Session</th>
@@ -403,9 +456,10 @@
                   <td>{{ item.courseName }}</td>
                   <td><span class="fee-status-badge" [ngClass]="item.feeStatus | feeStatusClass">{{ item.feeStatus
                       }}</span></td>
+                  <td>{{ item.commissionPercentage != null ? (item.commissionPercentage + '%') : (consultancy.commissionPercentage + '%') }}</td>
                   <td><span class="status-badge" [class.Active]="item.commissionStatus === 'Paid'"
                       [class.Partial]="item.commissionStatus === 'Pending'">{{ item.commissionStatus }}</span></td>
-                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-0' }}</td>
+                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-2' }}</td>
                   <td>{{ item.session }}</td>
                   <td class="text-center">
                     <div class="action-tools">
@@ -422,7 +476,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="paginatedTotalApplications.length === 0">
-                  <td colspan="8" class="empty-state">No applications found</td>
+                  <td colspan="9" class="empty-state">No applications found</td>
                 </tr>
               </tbody>
             </table>
@@ -483,6 +537,7 @@
                   <th>Name</th>
                   <th>Course</th>
                   <th>Fee Status</th>
+                  <th>Commission %</th>
                   <th>Commission Status</th>
                   <th>Commission Amount</th>
                   <th>Session</th>
@@ -496,8 +551,9 @@
                   <td>{{ item.courseName }}</td>
                   <td><span class="fee-status-badge" [ngClass]="item.feeStatus | feeStatusClass">{{ item.feeStatus
                       }}</span></td>
+                  <td>{{ item.commissionPercentage != null ? (item.commissionPercentage + '%') : (consultancy.commissionPercentage + '%') }}</td>
                   <td><span class="status-badge Partial">Cancelled</span></td>
-                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-0' }}</td>
+                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-2' }}</td>
                   <td>{{ item.session }}</td>
                   <td class="text-center">
                     <div class="action-tools">
@@ -508,7 +564,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="paginatedCancelledApplications.length === 0">
-                  <td colspan="8" class="empty-state">No cancelled applications found</td>
+                  <td colspan="9" class="empty-state">No cancelled applications found</td>
                 </tr>
               </tbody>
             </table>
@@ -568,6 +624,7 @@
                   <th>Name</th>
                   <th>Course</th>
                   <th>Fee Status</th>
+                  <th>Commission %</th>
                   <th>Commission Status</th>
                   <th>Commission Amount</th>
                   <th>Session</th>
@@ -581,9 +638,10 @@
                   <td>{{ item.courseName }}</td>
                   <td><span class="fee-status-badge" [ngClass]="item.feeStatus | feeStatusClass">{{ item.feeStatus
                       }}</span></td>
+                  <td>{{ item.commissionPercentage != null ? (item.commissionPercentage + '%') : (consultancy.commissionPercentage + '%') }}</td>
                   <td><span class="status-badge" [class.Active]="item.commissionStatus === 'Paid'"
                       [class.Partial]="item.commissionStatus === 'Pending'">{{ item.commissionStatus }}</span></td>
-                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-0' }}</td>
+                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-2' }}</td>
                   <td>{{ item.session }}</td>
                   <td class="text-center">
                     <div class="action-tools">
@@ -597,7 +655,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="paginatedTotalAdmissions.length === 0">
-                  <td colspan="8" class="empty-state">No admissions found</td>
+                  <td colspan="9" class="empty-state">No admissions found</td>
                 </tr>
               </tbody>
             </table>
@@ -657,6 +715,7 @@
                   <th>Name</th>
                   <th>Course</th>
                   <th>Fee Status</th>
+                  <th>Commission %</th>
                   <th>Commission Status</th>
                   <th>Commission Amount</th>
                   <th>Session</th>
@@ -670,8 +729,9 @@
                   <td>{{ item.courseName }}</td>
                   <td><span class="fee-status-badge" [ngClass]="item.feeStatus | feeStatusClass">{{ item.feeStatus
                       }}</span></td>
+                  <td>{{ item.commissionPercentage != null ? (item.commissionPercentage + '%') : (consultancy.commissionPercentage + '%') }}</td>
                   <td><span class="status-badge Partial">Cancelled</span></td>
-                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-0' }}</td>
+                  <td>₹{{ item.commissionAmount || 0 | number:'1.0-2' }}</td>
                   <td>{{ item.session }}</td>
                   <td class="text-center">
                     <div class="action-tools">
@@ -682,7 +742,7 @@
                   </td>
                 </tr>
                 <tr *ngIf="paginatedCancelledAdmissions.length === 0">
-                  <td colspan="8" class="empty-state">No cancelled admissions found</td>
+                  <td colspan="9" class="empty-state">No cancelled admissions found</td>
                 </tr>
               </tbody>
             </table>
@@ -1036,6 +1096,17 @@
         <app-add-consultancy-modal *ngIf="showAddModal" [consultancyId]="consultancy.id ?? null"
           (close)="showAddModal = false" (success)="onEditSuccess()">
         </app-add-consultancy-modal>
+
+        <!-- Add / Edit Commission Deal Modal -->
+        <app-commission-deal-modal
+          *ngIf="showCommissionDealModal && consultancy.id"
+          [consultancyId]="consultancy.id!"
+          [deal]="editingCommissionDeal"
+          [existingDeals]="commissionDeals"
+          [globalCommissionPercentage]="consultancy.commissionPercentage"
+          (close)="closeCommissionDealModal()"
+          (saved)="onCommissionDealSaved()">
+        </app-commission-deal-modal>
       </ng-container>
 
       <!-- Confirmation Modal -->

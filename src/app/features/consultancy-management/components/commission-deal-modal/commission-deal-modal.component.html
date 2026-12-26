@@ -1,0 +1,98 @@
+<div class="deal-modal-backdrop" (click)="onClose()">
+  <div class="deal-modal-container" (click)="$event.stopPropagation()">
+    <div class="deal-modal-header">
+      <div class="title-wrap">
+        <span class="material-symbols-outlined icon">percent</span>
+        <div>
+          <h3>{{ deal ? 'Edit Commission Deal' : 'Add Commission Deal' }}</h3>
+          <p class="subtitle">Configure session-wise commission override (Global fallback: {{ globalCommissionPercentage ?? 0 }}%)</p>
+        </div>
+      </div>
+      <button type="button" class="close-btn" (click)="onClose()">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="deal-modal-body">
+      <div class="form-group">
+        <label>Academic Session <span class="req">*</span></label>
+        <select formControlName="sessionSelect"
+          [class.error-input]="(!useCustomSession && form.get('sessionSelect')?.invalid && form.get('sessionSelect')?.touched) || isDuplicateSession">
+          <option value="">Select Academic Session</option>
+          <option *ngFor="let s of sessionOptions" [value]="s" [disabled]="isSessionTaken(s)">
+            {{ s }} {{ isSessionTaken(s) ? '(Configured)' : '' }}
+          </option>
+          <option value="__CUSTOM__">Other / Custom Session</option>
+        </select>
+
+        <input *ngIf="useCustomSession" type="text" formControlName="customSession" class="mt-8"
+          placeholder="Enter custom session (e.g. 2026-27)"
+          [class.error-input]="(form.get('customSession')?.invalid && form.get('customSession')?.touched) || isDuplicateSession">
+
+        <small class="error-text" *ngIf="!useCustomSession && form.get('sessionSelect')?.invalid && form.get('sessionSelect')?.touched">
+          Academic session is required.
+        </small>
+        <small class="error-text" *ngIf="useCustomSession && form.get('customSession')?.invalid && form.get('customSession')?.touched">
+          Custom academic session is required (max 50 chars).
+        </small>
+        <small class="error-text" *ngIf="isDuplicateSession">
+          A commission deal for session "{{ effectiveSession }}" already exists.
+        </small>
+      </div>
+
+      <!-- Continue Previous Session Deal Option -->
+      <div class="continue-deal-card" *ngIf="!deal && sortedPreviousDeals.length > 0">
+        <label class="checkbox-row">
+          <input type="checkbox" formControlName="continuePreviousDeal">
+          <span>Continue previous session deal</span>
+        </label>
+
+        <div class="source-deal-select" *ngIf="form.get('continuePreviousDeal')?.value">
+          <label>Copy rate from previous session</label>
+          <select formControlName="sourceDealSession">
+            <option *ngFor="let prev of sortedPreviousDeals" [value]="prev.session">
+              Session {{ prev.session }} — {{ prev.commissionPercentage }}%
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="continue-deal-card" *ngIf="!deal && sortedPreviousDeals.length === 0">
+        <label class="checkbox-row">
+          <input type="checkbox" formControlName="useGlobalFallback">
+          <span>Continue current global commission ({{ globalCommissionPercentage ?? 0 }}%)</span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>Commission Percentage (%) <span class="req">*</span></label>
+        <input type="number" formControlName="commissionPercentage" placeholder="e.g. 25" min="0" max="100" step="0.01"
+          [class.error-input]="form.get('commissionPercentage')?.invalid && form.get('commissionPercentage')?.touched">
+        <small class="error-text"
+          *ngIf="form.get('commissionPercentage')?.hasError('required') && form.get('commissionPercentage')?.touched">
+          Commission percentage is required.
+        </small>
+        <small class="error-text"
+          *ngIf="(form.get('commissionPercentage')?.hasError('min') || form.get('commissionPercentage')?.hasError('max')) && form.get('commissionPercentage')?.touched">
+          Commission percentage must be between 0 and 100.
+        </small>
+      </div>
+
+      <div class="info-notice">
+        <span class="material-symbols-outlined">info</span>
+        <span>Saving this deal automatically recalculates eligible student commissions for this session while preserving paid commission records.</span>
+      </div>
+
+      <div class="backend-error" *ngIf="backendError && !isDuplicateSession">
+        {{ backendError }}
+      </div>
+
+      <div class="deal-modal-footer">
+        <button type="button" class="btn-cancel" (click)="onClose()" [disabled]="isSubmitting">Cancel</button>
+        <button type="submit" class="btn-submit" [disabled]="form.invalid || isDuplicateSession || isSubmitting">
+          {{ isSubmitting ? 'Saving & Recalculating...' : (deal ? 'Update Deal' : 'Save Deal') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
