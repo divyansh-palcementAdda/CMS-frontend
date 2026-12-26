@@ -765,11 +765,11 @@
                             <table>
                                 <thead>
                                     <tr>
-                                        <th class="text-center sticky-col"
-                                            style="width:52px; min-width:52px; white-space:nowrap;">S.NO</th>
+                                        <th class="text-center sticky-col sticky-col-1"
+                                            style="white-space:nowrap;">S.NO</th>
 
-                                        <th (click)="sortBy('fullName')" class="cursor-pointer sort-th"
-                                            style="min-width:160px; white-space:nowrap;">
+                                        <th (click)="sortBy('fullName')" class="cursor-pointer sort-th sticky-col sticky-col-2"
+                                            style="white-space:nowrap;">
                                             Student &amp; Enrollment
                                             <span class="sort-icon" [class.active]="sortColumn==='fullName'">
                                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="10"
@@ -779,7 +779,7 @@
                                             </span>
                                         </th>
 
-                                        <th style="min-width:120px; white-space:nowrap;">Course</th>
+                                        <th class="sticky-col sticky-col-3" style="white-space:nowrap;">Course</th>
 
                                         <th *ngIf="isApplicationTab" style="min-width:110px; white-space:nowrap;">
                                             Counsellor</th>
@@ -858,10 +858,10 @@
                                         [class.cancelled-row]="item.isCancelled"
                                         [class.duplicate-row]="item.isDuplicateForm" (click)="onView(item.id!)"
                                         style="cursor: pointer;">
-                                        <td class="text-center sticky-col" style="font-weight: 700; color: #64748B;">{{
+                                        <td class="text-center sticky-col sticky-col-1" style="font-weight: 700; color: #64748B;">{{
                                             item.sNo }}</td>
 
-                                        <td class="name-cell">
+                                        <td class="name-cell sticky-col sticky-col-2">
                                             <div class="name-wrapper">
                                                 <span class="student-name">{{ item.fullName }}</span>
                                                 <span class="enrollment-id">{{ item.enrollmentId }}</span>
@@ -879,7 +879,7 @@
                                         </td>
 
                                         <!-- Course -->
-                                        <td class="course-cell">
+                                        <td class="course-cell sticky-col sticky-col-3">
                                             <div class="course-wrapper">
                                                 <span class="course-main">{{ item.courseName.split(' ')[0] }}</span>
                                                 <span class="course-sub">{{ item.courseName.split(' ').slice(1).join('
@@ -909,19 +909,34 @@
                                             </span>
                                         </td>
 
-                                        <td *ngIf="!isApplicationTab">
-                                            <span class="commission-pill"
+                                        <td *ngIf="!isApplicationTab" (click)="$event.stopPropagation()">
+                                            <select
+                                                *ngIf="item.commissionStatus === 'PENDING' || item.commissionStatus === 'CALCULATED' || item.commissionStatus === 'PAID'; else commissionBadge"
+                                                class="commission-select"
                                                 [class.pending]="item.commissionStatus === 'PENDING'"
                                                 [class.calculated]="item.commissionStatus === 'CALCULATED'"
                                                 [class.paid]="item.commissionStatus === 'PAID'"
-                                                [class.partially_paid]="item.commissionStatus === 'PARTIALLY_PAID'"
-                                                [class.waived]="item.commissionStatus === 'WAIVED'"
-                                                [class.disputed]="item.commissionStatus === 'DISPUTED'"
-                                                [class.not_applicable]="item.commissionStatus === 'NOT_APPLICABLE'"
-                                                [class.unmapped]="item.commissionStatus === 'UNMAPPED'">
-                                                {{ item.commissionStatus ? item.commissionStatus.replace('_', ' ') :
-                                                'N/A' }}
-                                            </span>
+                                                [ngModel]="item.commissionStatus"
+                                                (ngModelChange)="updateCommissionStatus(item, $event)"
+                                                [disabled]="item.commissionStatus === 'PENDING'">
+                                                <option value="PENDING" *ngIf="item.commissionStatus === 'PENDING'">Pending</option>
+                                                <option value="CALCULATED">Calculated</option>
+                                                <option value="PAID" *ngIf="item.commissionStatus !== 'PENDING'">Paid</option>
+                                            </select>
+                                            <ng-template #commissionBadge>
+                                                <span class="commission-pill"
+                                                    [class.pending]="item.commissionStatus === 'PENDING'"
+                                                    [class.calculated]="item.commissionStatus === 'CALCULATED'"
+                                                    [class.paid]="item.commissionStatus === 'PAID'"
+                                                    [class.partially_paid]="item.commissionStatus === 'PARTIALLY_PAID'"
+                                                    [class.waived]="item.commissionStatus === 'WAIVED'"
+                                                    [class.disputed]="item.commissionStatus === 'DISPUTED'"
+                                                    [class.not_applicable]="item.commissionStatus === 'NOT_APPLICABLE'"
+                                                    [class.unmapped]="item.commissionStatus === 'UNMAPPED'">
+                                                    {{ item.commissionStatus ? item.commissionStatus.replace('_', ' ') :
+                                                    'N/A' }}
+                                                </span>
+                                            </ng-template>
                                         </td>
 
                                         <td *ngIf="isApplicationTab"

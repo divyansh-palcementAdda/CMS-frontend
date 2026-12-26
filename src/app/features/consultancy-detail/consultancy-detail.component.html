@@ -123,6 +123,19 @@
                   <label>WhatsApp Number</label>
                   <span class="value highlight">{{ consultancy.whatsappNo || 'N/A' }}</span>
                 </div>
+                <div class="info-item">
+                  <label>Representatives</label>
+                  <div class="value representatives-value" *ngIf="representativeNames.length > 0; else noRepresentatives">
+                    <span>{{ representativeNames.slice(0, 2).join(', ') }}</span>
+                    <button type="button" class="more-reps-btn" *ngIf="representativeNames.length > 2"
+                      (click)="showRepresentativesModal = true">
+                      +{{ representativeNames.length - 2 }} more
+                    </button>
+                  </div>
+                  <ng-template #noRepresentatives>
+                    <span class="value">N/A</span>
+                  </ng-template>
+                </div>
               </div>
             </div>
 
@@ -1036,6 +1049,48 @@
         <app-add-consultancy-modal *ngIf="showAddModal" [consultancyId]="consultancy.id ?? null"
           (close)="showAddModal = false" (success)="onEditSuccess()">
         </app-add-consultancy-modal>
+
+        <!-- Edit User Modal -->
+        <app-add-user-modal *ngIf="showEditUserModal" [userId]="editUserId"
+          (close)="showEditUserModal = false; editUserId = null" (success)="onUserEditSuccess()">
+        </app-add-user-modal>
+
+        <!-- Representatives Modal -->
+        <div class="reps-modal-overlay" *ngIf="showRepresentativesModal" (click)="showRepresentativesModal = false">
+          <div class="reps-modal-content" (click)="$event.stopPropagation()">
+            <div class="reps-modal-header">
+              <h4>Representatives ({{ representativeNames.length }})</h4>
+              <button type="button" class="reps-modal-close" (click)="showRepresentativesModal = false"
+                aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <div class="reps-modal-body">
+              <ul class="reps-list">
+                <li *ngFor="let rep of representativeNames; let i = index">
+                  <div class="rep-info">
+                    <span class="rep-index">{{ i + 1 }}</span>
+                    <span class="rep-name">{{ rep }}</span>
+                  </div>
+                  <div class="rep-actions" *ngIf="findRepresentativeByName(rep) as repObj">
+                    <button type="button" class="rep-action-btn view" title="View"
+                      (click)="showRepresentativesModal = false; onViewUser(repObj.id)">
+                      <span class="material-symbols-outlined">visibility</span>
+                    </button>
+                    <button type="button" class="rep-action-btn edit" title="Edit"
+                      (click)="openEditUserModal(repObj.id)">
+                      <span class="material-symbols-outlined">edit</span>
+                    </button>
+                    <button type="button" class="rep-action-btn delete" title="Delete"
+                      (click)="showRepresentativesModal = false; onDeleteUser(repObj)">
+                      <span class="material-symbols-outlined">delete</span>
+                    </button>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </ng-container>
 
       <!-- Confirmation Modal -->

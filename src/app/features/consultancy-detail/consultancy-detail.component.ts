@@ -24,6 +24,7 @@ import { InstitutionService } from '../../core/services/institution.service';
 import { AdmissionService } from '../../core/services/admission.service';
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
 import { AddConsultancyModalComponent } from '../consultancy-management/components/add-consultancy-modal/add-consultancy-modal.component';
+import { AddUserModalComponent } from '../user-management/components/add-user-modal/add-user-modal.component';
 import { FeeStatusPipe, FeeStatusClassPipe } from '../../shared/pipes/fee-status.pipe';
 
 /**
@@ -32,7 +33,7 @@ import { FeeStatusPipe, FeeStatusClassPipe } from '../../shared/pipes/fee-status
 @Component({
   selector: 'app-consultancy-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgApexchartsModule, SidebarComponent, TopbarComponent, ConfirmationModalComponent, AddConsultancyModalComponent, FeeStatusClassPipe],
+  imports: [CommonModule, FormsModule, NgApexchartsModule, SidebarComponent, TopbarComponent, ConfirmationModalComponent, AddConsultancyModalComponent, AddUserModalComponent, FeeStatusClassPipe],
   templateUrl: './consultancy-detail.component.html',
   styleUrl: './consultancy-detail.component.scss'
 })
@@ -79,6 +80,9 @@ export class ConsultancyDetailComponent implements OnInit {
   // Actions
   showAddModal = false;
   showDeleteModal = false;
+  showRepresentativesModal = false;
+  showEditUserModal = false;
+  editUserId: number | null = null;
   itemToDelete: any = null;
   deleteType: 'consultancy' | 'course' | 'user' | 'institution' | 'admission' = 'consultancy';
   exporting: { [key: string]: boolean } = {};
@@ -214,6 +218,17 @@ export class ConsultancyDetailComponent implements OnInit {
   }
 
   // Helper Getters for Tables (Filtering + Pagination)
+  get representativeNames(): string[] {
+    return (this.consultancy?.representativeNames || []).filter(name => !!name?.trim());
+  }
+
+  findRepresentativeByName(name: string) {
+    const normalized = name.trim().toLowerCase();
+    return this.consultancy?.representatives?.find(
+      r => r.name?.trim().toLowerCase() === normalized
+    );
+  }
+
   get filteredCourses() {
     if (!this.consultancy?.courses) return [];
     return this.consultancy.courses.filter(c =>
@@ -377,6 +392,18 @@ export class ConsultancyDetailComponent implements OnInit {
   onViewUser(id: number) { this.router.navigate(['/users', id]); }
   onEditUser(id: number) { this.router.navigate(['/users'], { fragment: 'edit' }); }
   onDeleteUser(user: any) { this.itemToDelete = user; this.deleteType = 'user'; this.showDeleteModal = true; }
+
+  openEditUserModal(id: number) {
+    this.showRepresentativesModal = false;
+    this.editUserId = id;
+    this.showEditUserModal = true;
+  }
+
+  onUserEditSuccess() {
+    this.showEditUserModal = false;
+    this.editUserId = null;
+    this.fetchConsultancy(Number(this.route.snapshot.paramMap.get('id')));
+  }
 
   onViewInstitution(id: number) { this.router.navigate(['/institutions', id]); }
   onEditInstitution(id: number) { this.router.navigate(['/institution-management'], { fragment: 'edit' }); }

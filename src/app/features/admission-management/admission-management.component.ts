@@ -1451,6 +1451,60 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
     });
   }
 
+  updateCommissionStatus(item: AdmissionItem, newStatus: string): void {
+    if (!item?.id) return;
+
+    const currentStatus = item.commissionStatus;
+    if (currentStatus === newStatus) return;
+
+    // Rule 1: Cannot mark PENDING manually from any state
+    if (newStatus === 'PENDING') {
+      this.notificationService.warning(
+        'Manual Action Restricted',
+        'Commission status can only be reset to "Pending" automatically by the system (e.g., when fees are unpaid).'
+      );
+      this.fetchData();
+      return;
+    }
+
+    // Rule 2: Cannot transition FROM Pending manually
+    if (currentStatus === 'PENDING') {
+      this.notificationService.warning(
+        'Manual Action Restricted',
+        'Status can only move from "Pending" to "Calculated" automatically once 50% fees are paid.'
+      );
+      this.fetchData();
+      return;
+    }
+
+    // Rule 3: Valid manual transitions (CALCULATED <-> PAID)
+    if (currentStatus === 'CALCULATED' && newStatus !== 'PAID') {
+      this.notificationService.warning('Invalid Action', 'From "Calculated" status, you can only mark the commission as "Paid".');
+      this.fetchData();
+      return;
+    }
+
+    if (currentStatus === 'PAID' && newStatus !== 'CALCULATED') {
+      this.notificationService.warning('Invalid Action', 'From "Paid" status, you can only move back to "Calculated".');
+      this.fetchData();
+      return;
+    }
+
+    item.commissionStatus = newStatus;
+    this.admissionService.updateCommissionStatus(item.id, newStatus).subscribe({
+      next: () => {
+        this.notificationService.success('Success', 'Commission status updated successfully.');
+        this.fetchData();
+      },
+      error: (err: any) => {
+        item.commissionStatus = currentStatus;
+        const errorMsg = err?.error?.message || 'Error updating commission status';
+        this.notificationService.error('Update Failed', errorMsg);
+        this.fetchData();
+      }
+    });
+  }
+
   // ── Search ────────────────────────────────────────────────────────────
 
   onSearchChange(): void {
