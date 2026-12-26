@@ -302,6 +302,24 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
   duplicateRemarksInput: string = '';
   selectedStudentForDuplicateToggle: AdmissionItem | null = null;
 
+  // ── Map Unmapped Application Modal State ──────────────────────────────
+  showMapModal: boolean = false;
+  isMappingSaving: boolean = false;
+  selectedAdmissionForMap: AdmissionItem | null = null;
+  mapFormData: {
+    admissionSource: 'USER' | 'CONSULTANCY';
+    consultancyId: number | null;
+    admittedByUserId: number | null;
+    leadSourceId: string | number | null;
+    counselorName: string;
+  } = {
+    admissionSource: 'USER',
+    consultancyId: null,
+    admittedByUserId: null,
+    leadSourceId: null,
+    counselorName: ''
+  };
+
   enrollmentUpdateService = {
     bulkUpload: (file: File) => this.admissionService.bulkUpdateEnrollment(file),
     downloadTemplate: () => this.admissionService.downloadEnrollmentTemplate()
@@ -1901,6 +1919,79 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
         console.error('Failed to update duplicate status', err);
         this.notificationService.error('Error', err.error?.message || 'Failed to update Duplicate status.');
         this.cancelDuplicateToggle();
+      }
+    });
+  }
+
+  // ── Map Unmapped Application ──────────────────────────────────────────
+
+  openMapModal(item: AdmissionItem): void {
+    this.selectedAdmissionForMap = item;
+    const currentSource = item.admissionSource === 'CONSULTANCY' ? 'CONSULTANCY' : 'USER';
+    this.mapFormData = {
+      admissionSource: currentSource,
+      consultancyId: item.consultancyId || null,
+      admittedByUserId: item.admittedByUserId || null,
+      leadSourceId: item.leadSource?.id ?? null,
+      counselorName: item.counselorName || ''
+    };
+    this.showMapModal = true;
+  }
+
+  onMapSourceChange(): void {
+    if (this.mapFormData.admissionSource !== 'CONSULTANCY') {
+      this.mapFormData.consultancyId = null;
+    }
+  }
+
+  closeMapModal(): void {
+    this.showMapModal = false;
+    this.isMappingSaving = false;
+    this.selectedAdmissionForMap = null;
+  }
+
+  confirmMapApplication(): void {
+    const item = this.selectedAdmissionForMap;
+    if (!item?.id) return;
+
+    if (this.mapFormData.admissionSource === 'CONSULTANCY' && !this.mapFormData.consultancyId) {
+      this.notificationService.warning('Validation', 'Please select a Consultancy.');
+      return;
+    }
+
+    if (!this.mapFormData.admittedByUserId) {
+      this.notificationService.warning('Validation', 'Please select Admitted By user.');
+      return;
+    }
+
+    this.isMappingSaving = true;
+    const payload: any = {
+      admissionSource: this.mapFormData.admissionSource,
+      admittedByUserId: Number(this.mapFormData.admittedByUserId),
+      consultancyId:
+        this.mapFormData.admissionSource === 'CONSULTANCY' && this.mapFormData.consultancyId
+          ? Number(this.mapFormData.consultancyId)
+          : null
+    };
+
+    if (this.mapFormData.leadSourceId) {
+      payload.leadSourceId = this.mapFormData.leadSourceId;
+    }
+    if (this.mapFormData.counselorName?.trim()) {
+      payload.counselorName = this.mapFormData.counselorName.trim();
+    }
+
+    this.admissionService.updateAdmission(item.id, payload).subscribe({
+      next: () => {
+        this.isMappingSaving = false;
+        this.notificationService.success('Mapped', `${item.fullName} mapped successfully.`);
+        this.closeMapModal();
+        this.fetchData();
+      },
+      error: (err) => {
+        this.isMappingSaving = false;
+        console.error('Failed to map application', err);
+        this.notificationService.error('Error', err.error?.detail || err.error?.message || 'Failed to map application.');
       }
     });
   }

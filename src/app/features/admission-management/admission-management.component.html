@@ -20,7 +20,7 @@
                 <ng-container *ngIf="pageData">
                     <div class="header-section">
                         <div class="title-container">
-                                <!-- Top row: back btn + title -->
+                            <!-- Top row: back btn + title -->
                             <div class="title-top-row">
                                 <div class="back-btn" (click)="goBack()">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
@@ -34,8 +34,8 @@
                             </div>
                             <!-- Bottom row: tab switcher -->
                             <div class="tab-switcher">
-                                <button class="tab-btn" [class.tab-active]="filters.tab === ''"
-                                    (click)="setTab('')">All Records</button>
+                                <button class="tab-btn" [class.tab-active]="filters.tab === ''" (click)="setTab('')">All
+                                    Records</button>
                                 <button class="tab-btn" [class.tab-active]="filters.tab === 'Admission'"
                                     (click)="setTab('Admission')">Admissions</button>
                                 <button class="tab-btn" [class.tab-active]="filters.tab === 'applications'"
@@ -103,8 +103,7 @@
                         </div>
 
                         <!-- Confirmed Admissions (Excluding SBS & FOC) Card - Visible ONLY in Admissions Tab -->
-                        <div class="today-stat-card adm-today-card"
-                            *ngIf="filters.tab === 'Admission'"
+                        <div class="today-stat-card adm-today-card" *ngIf="filters.tab === 'Admission'"
                             [class.active]="filters.statFilter === 'CONFIRMED_EXCLUDING_SBS_FOC'"
                             (click)="onStatFilter('CONFIRMED_EXCLUDING_SBS_FOC')">
                             <div class="today-card-glow"></div>
@@ -116,9 +115,13 @@
                                     </svg>
                                 </div>
                                 <div class="today-card-details">
-                                    <span class="today-label">Confirmed Admissions <span style="font-size: 10px; font-weight: 600; text-transform: none; opacity: 0.85;">(Excluding SBS & FOC)</span></span>
-                                    <span class="today-value">{{ pageData.stats.confirmedAdmissionsExcludingSbsFoc ?? pageData.stats.admConfirmedExcludingSbsFoc ?? 0 }}</span>
-                                    <span class="today-desc">Confirmed admissions excluding SBS and Free of Cost admissions</span>
+                                    <span class="today-label">Confirmed Admissions <span
+                                            style="font-size: 10px; font-weight: 600; text-transform: none; opacity: 0.85;">(Excluding
+                                            SBS & FOC)</span></span>
+                                    <span class="today-value">{{ pageData.stats.confirmedAdmissionsExcludingSbsFoc ??
+                                        pageData.stats.admConfirmedExcludingSbsFoc ?? 0 }}</span>
+                                    <span class="today-desc">Confirmed admissions excluding SBS and Free of Cost
+                                        admissions</span>
                                 </div>
                             </div>
                         </div>
@@ -649,8 +652,8 @@
                                 <!-- Download Excel Button -->
                                 <button class="btn-excel" (click)="openDownloadModal()" [disabled]="downloadingExcel"
                                     title="Download filtered data as Excel">
-                                    <svg *ngIf="!downloadingExcel" width="18" height="18" viewBox="0 0 24 24" fill="none"
-                                        stroke="currentColor" stroke-width="2">
+                                    <svg *ngIf="!downloadingExcel" width="18" height="18" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                                         <polyline points="7 10 12 15 17 10"></polyline>
                                         <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -764,10 +767,11 @@
                             <table>
                                 <thead>
                                     <tr>
-                                        <th class="text-center sticky-col sticky-col-1"
-                                            style="white-space:nowrap;">S.NO</th>
+                                        <th class="text-center sticky-col sticky-col-1" style="white-space:nowrap;">S.NO
+                                        </th>
 
-                                        <th (click)="sortBy('fullName')" class="cursor-pointer sort-th sticky-col sticky-col-2"
+                                        <th (click)="sortBy('fullName')"
+                                            class="cursor-pointer sort-th sticky-col sticky-col-2"
                                             style="white-space:nowrap;">
                                             Student &amp; Enrollment
                                             <span class="sort-icon" [class.active]="sortColumn==='fullName'">
@@ -857,7 +861,8 @@
                                         [class.cancelled-row]="item.isCancelled"
                                         [class.duplicate-row]="item.isDuplicateForm" (click)="onView(item.id!)"
                                         style="cursor: pointer;">
-                                        <td class="text-center sticky-col sticky-col-1" style="font-weight: 700; color: #64748B;">{{
+                                        <td class="text-center sticky-col sticky-col-1"
+                                            style="font-weight: 700; color: #64748B;">{{
                                             item.sNo }}</td>
 
                                         <td class="name-cell sticky-col sticky-col-2">
@@ -918,9 +923,11 @@
                                                 [ngModel]="item.commissionStatus"
                                                 (ngModelChange)="updateCommissionStatus(item, $event)"
                                                 [disabled]="item.commissionStatus === 'PENDING'">
-                                                <option value="PENDING" *ngIf="item.commissionStatus === 'PENDING'">Pending</option>
+                                                <option value="PENDING" *ngIf="item.commissionStatus === 'PENDING'">
+                                                    Pending</option>
                                                 <option value="CALCULATED">Calculated</option>
-                                                <option value="PAID" *ngIf="item.commissionStatus !== 'PENDING'">Paid</option>
+                                                <option value="PAID" *ngIf="item.commissionStatus !== 'PENDING'">Paid
+                                                </option>
                                             </select>
                                             <ng-template #commissionBadge>
                                                 <span class="commission-pill"
@@ -1043,6 +1050,15 @@
 
                                         <td class="text-center" (click)="$event.stopPropagation()">
                                             <div class="action-icons">
+                                                <button *ngIf="isApplicationTab && filters.statFilter === 'UNMAPPED'"
+                                                    class="icon-btn map-btn" title="Map Application"
+                                                    (click)="openMapModal(item)">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                                    </svg>
+                                                    <span>Mapped</span>
+                                                </button>
                                                 <button class="icon-btn view" title="View Details"
                                                     (click)="onView(item.id!)">
                                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -1773,6 +1789,80 @@
                                 [style.border-color]="targetReportStatus === 'REPORTED' ? '#10B981' : '#EF4444'"
                                 (click)="confirmReportStatus()">
                                 Yes, Confirm
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== Map Unmapped Application Modal ===== -->
+                <div class="download-modal-overlay" *ngIf="showMapModal" (click)="closeMapModal()">
+                    <div class="download-modal-card map-modal-card" (click)="$event.stopPropagation()">
+                        <div class="dmodal-header">
+                            <div class="dmodal-icon"
+                                style="background: rgba(99, 102, 241, 0.12); color: #6366F1;">
+                                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="dmodal-title">Map Application</h3>
+                                <p class="dmodal-subtitle">
+                                    {{ selectedAdmissionForMap?.fullName }}
+                                    <span *ngIf="selectedAdmissionForMap?.enrollmentId">
+                                        ({{ selectedAdmissionForMap?.enrollmentId }})
+                                    </span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="dmodal-body map-modal-body">
+                            <div class="map-form-group">
+                                <label>Admission Source <span style="color: #EF4444;">*</span></label>
+                                <select [(ngModel)]="mapFormData.admissionSource" (ngModelChange)="onMapSourceChange()">
+                                    <option value="USER">Direct / User</option>
+                                    <option value="CONSULTANCY">Via Consultancy</option>
+                                </select>
+                            </div>
+
+                            <div class="map-form-group" *ngIf="mapFormData.admissionSource === 'CONSULTANCY'">
+                                <label>Consultancy <span style="color: #EF4444;">*</span></label>
+                                <select [(ngModel)]="mapFormData.consultancyId">
+                                    <option [ngValue]="null">Select Consultancy</option>
+                                    <option *ngFor="let c of consultancies" [ngValue]="c.id">{{ c.name }}</option>
+                                </select>
+                            </div>
+
+                            <div class="map-form-group">
+                                <label>Admitted By <span style="color: #EF4444;">*</span></label>
+                                <select [(ngModel)]="mapFormData.admittedByUserId">
+                                    <option [ngValue]="null">Select User</option>
+                                    <option *ngFor="let u of users" [ngValue]="u.id">{{ u.fullName }}</option>
+                                </select>
+                            </div>
+
+                            <div class="map-form-group">
+                                <label>Lead Source</label>
+                                <select [(ngModel)]="mapFormData.leadSourceId">
+                                    <option [ngValue]="null">Select Lead Source</option>
+                                    <option *ngFor="let s of activeLeadSources" [ngValue]="s.id">{{ s.name }}</option>
+                                </select>
+                            </div>
+
+                            <div class="map-form-group">
+                                <label>Counseled By</label>
+                                <input type="text" [(ngModel)]="mapFormData.counselorName"
+                                    placeholder="Enter counselor name" />
+                            </div>
+                        </div>
+
+                        <div class="dmodal-actions">
+                            <button class="dmodal-btn-cancel" [disabled]="isMappingSaving"
+                                (click)="closeMapModal()">Cancel</button>
+                            <button class="dmodal-btn-confirm" [disabled]="isMappingSaving"
+                                (click)="confirmMapApplication()">
+                                {{ isMappingSaving ? 'Mapping...' : 'Save Mapping' }}
                             </button>
                         </div>
                     </div>
