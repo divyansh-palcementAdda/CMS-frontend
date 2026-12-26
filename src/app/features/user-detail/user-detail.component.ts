@@ -650,6 +650,8 @@ export class UserDetailComponent implements OnInit, OnDestroy {
     const returnUrl = this.route.snapshot.queryParams['returnUrl'];
     if (returnUrl) {
       this.router.navigateByUrl(returnUrl);
+    } else if (window.history.length > 1) {
+      this.location.back();
     } else {
       this.router.navigate(['/users']);
     }
