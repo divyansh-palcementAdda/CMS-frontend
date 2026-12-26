@@ -578,6 +578,17 @@
     gap: 12px;
     margin-bottom: 12px;
 
+    .deals-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+
+      label {
+        display: block;
+        margin: 0;
+      }
+    }
+
     .btn-add-deal-sm {
       padding: 7px 14px;
       background: #4f46e5;
