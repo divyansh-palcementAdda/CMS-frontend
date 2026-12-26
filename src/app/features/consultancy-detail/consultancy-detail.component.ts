@@ -4,7 +4,9 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConsultancyService } from '../../core/services/consultancy.service';
-import { ConsultancyDetail } from '../../core/models/consultancy.model';
+import { ConsultancyCommissionDeal, ConsultancyDetail } from '../../core/models/consultancy.model';
+import { ToastrService } from 'ngx-toastr';
+import { NotificationService } from '../../core/services/notification.service';
 import {
   NgApexchartsModule,
   ApexChart,
@@ -25,6 +27,7 @@ import { AdmissionService } from '../../core/services/admission.service';
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
 import { AddConsultancyModalComponent } from '../consultancy-management/components/add-consultancy-modal/add-consultancy-modal.component';
 import { AddUserModalComponent } from '../user-management/components/add-user-modal/add-user-modal.component';
+import { CommissionDealModalComponent } from '../consultancy-management/components/commission-deal-modal/commission-deal-modal.component';
 import { FeeStatusPipe, FeeStatusClassPipe } from '../../shared/pipes/fee-status.pipe';
 
 /**
@@ -33,7 +36,7 @@ import { FeeStatusPipe, FeeStatusClassPipe } from '../../shared/pipes/fee-status
 @Component({
   selector: 'app-consultancy-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgApexchartsModule, SidebarComponent, TopbarComponent, ConfirmationModalComponent, AddConsultancyModalComponent, AddUserModalComponent, FeeStatusClassPipe],
+  imports: [CommonModule, FormsModule, NgApexchartsModule, SidebarComponent, TopbarComponent, ConfirmationModalComponent, AddConsultancyModalComponent, AddUserModalComponent, FeeStatusClassPipe, CommissionDealModalComponent],
   templateUrl: './consultancy-detail.component.html',
   styleUrl: './consultancy-detail.component.scss'
 })
@@ -84,8 +87,13 @@ export class ConsultancyDetailComponent implements OnInit {
   showEditUserModal = false;
   editUserId: number | null = null;
   itemToDelete: any = null;
-  deleteType: 'consultancy' | 'course' | 'user' | 'institution' | 'admission' = 'consultancy';
+  deleteType: 'consultancy' | 'course' | 'user' | 'institution' | 'admission' | 'commissionDeal' = 'consultancy';
   exporting: { [key: string]: boolean } = {};
+
+  // Session-wise Commission Deals
+  commissionDeals: ConsultancyCommissionDeal[] = [];
+  showCommissionDealModal = false;
+  editingCommissionDeal: ConsultancyCommissionDeal | null = null;
 
   // Chart Options
   public chartOptions: {
@@ -169,7 +177,9 @@ export class ConsultancyDetailComponent implements OnInit {
     private userService: UserService,
     private institutionService: InstitutionService,
     private admissionService: AdmissionService,
-    private location: Location
+    private location: Location,
+    private toastr: ToastrService,
+    private notificationService: NotificationService
   ) { }
 
   ngOnInit(): void {
@@ -194,6 +204,7 @@ export class ConsultancyDetailComponent implements OnInit {
         console.log(data.totalAdmissionsList);
         console.log(data.cancelledAdmissionsList);
         this.consultancy = data;
+        this.commissionDeals = data.commissionDeals || [];
         this.updateChartData(data);
         this.loading = false;
       },
@@ -376,6 +387,94 @@ export class ConsultancyDetailComponent implements OnInit {
     if (this.consultancy?.id) {
       this.fetchConsultancy(this.consultancy.id);
     }
+  }
+
+  // Session-Wise Commission Deal Actions
+  openAddCommissionDeal() {
+    this.editingCommissionDeal = null;
+    this.showCommissionDealModal = true;
+  }
+
+  openEditCommissionDeal(deal: ConsultancyCommissionDeal) {
+    this.editingCommissionDeal = deal;
+    this.showCommissionDealModal = true;
+  }
+
+  closeCommissionDealModal() {
+    this.showCommissionDealModal = false;
+    this.editingCommissionDeal = null;
+  }
+
+  onCommissionDealSaved() {
+    this.showCommissionDealModal = false;
+    this.editingCommissionDeal = null;
+    if (this.consultancy?.id) {
+      this.fetchConsultancy(this.consultancy.id);
+    }
+  }
+
+  get currentYearString(): string {
+    return String(new Date().getFullYear());
+  }
+
+  get currentSessionDeal(): ConsultancyCommissionDeal | null {
+    const deals = this.commissionDeals || [];
+    const curr = this.currentYearString;
+    const exact = deals.find(d => (d.session || '').trim().toLowerCase() === curr.toLowerCase());
+    if (exact) return exact;
+    return deals.find(d => (d.session || '').trim().startsWith(curr)) || null;
+  }
+
+  get displayedCommissionPercentage(): number {
+    if (this.currentSessionDeal) {
+      return this.currentSessionDeal.commissionPercentage;
+    }
+    if (this.consultancy?.effectiveCurrentCommissionPercentage != null) {
+      return this.consultancy.effectiveCurrentCommissionPercentage;
+    }
+    return this.consultancy?.commissionPercentage ?? 0;
+  }
+
+  get displayedCommissionLabel(): string {
+    if (this.currentSessionDeal) {
+      return `Current Commission % (${this.currentSessionDeal.session})`;
+    }
+    if (this.consultancy?.currentDealSession) {
+      return `Current Commission % (${this.consultancy.currentDealSession})`;
+    }
+    return 'Global Commission %';
+  }
+
+  get displayedCommissionDescription(): string {
+    const fallback = this.consultancy?.commissionPercentage ?? 0;
+    if (this.currentSessionDeal) {
+      return `Active deal for Session ${this.currentSessionDeal.session} • Global fallback: ${fallback}%`;
+    }
+    if (this.consultancy?.currentDealSession) {
+      return `Active deal for Session ${this.consultancy.currentDealSession} • Global fallback: ${fallback}%`;
+    }
+    return 'Fallback when no session deal exists';
+  }
+
+  async deleteCommissionDeal(deal: ConsultancyCommissionDeal) {
+    if (!this.consultancy?.id || !deal.id) return;
+    const confirmed = await this.notificationService.confirm(
+      'Delete Commission Deal',
+      `Are you sure you want to delete the ${deal.session} commission deal (${deal.commissionPercentage}%)? Eligible students in session ${deal.session} will revert to the global fallback (${this.consultancy.commissionPercentage ?? 0}%).`,
+      'Delete',
+      'Cancel'
+    );
+    if (!confirmed) return;
+
+    this.consultancyService.deleteCommissionDeal(this.consultancy.id, deal.id).subscribe({
+      next: () => {
+        this.toastr.success(`Commission deal for session ${deal.session} deleted and students recalculated.`, 'Deleted');
+        this.fetchConsultancy(this.consultancy!.id!);
+      },
+      error: (err: any) => {
+        this.toastr.error(err?.error?.message || 'Failed to delete commission deal.', 'Error');
+      }
+    });
   }
 
   onDelete() {

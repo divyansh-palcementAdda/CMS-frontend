@@ -468,7 +468,8 @@ input:checked + .slider:before { transform: translateX(14px); }
 }
 
 .commission-footer {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -479,10 +480,13 @@ input:checked + .slider:before { transform: translateX(14px); }
   color: white;
 
   label { font-size: 10px; opacity: 0.9; display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
-  .comm-val { font-size: 14px; font-weight: 600; }
+  .comm-val { font-size: 14px; font-weight: 600; word-break: break-word; }
 
   &.blue-comm { background: #3b82f6; }
   &.teal-comm { background: #14b8a6; }
+  &.purple-comm { background: #7c3aed; }
+  &.indigo-comm { background: #4f46e5; }
+  &.slate-comm { background: #334155; }
 }
 
 /* Fee History Table */

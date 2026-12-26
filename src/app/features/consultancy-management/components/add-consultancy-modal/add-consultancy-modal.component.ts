@@ -7,11 +7,14 @@ import { ToastrService } from 'ngx-toastr';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { sanitizeIds } from '../../../../core/utils/sanitize-ids';
+import { ConsultancyCommissionDeal } from '../../../../core/models/consultancy.model';
+import { CommissionDealModalComponent } from '../commission-deal-modal/commission-deal-modal.component';
+import { NotificationService } from '../../../../core/services/notification.service';
 
 @Component({
   selector: 'app-add-consultancy-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CommissionDealModalComponent],
   templateUrl: './add-consultancy-modal.component.html',
   styleUrls: ['./add-consultancy-modal.component.scss']
 })
@@ -24,6 +27,7 @@ export class AddConsultancyModalComponent implements OnInit {
   private consultancyService = inject(ConsultancyService);
   private locationService = inject(LocationService);
   private toastr = inject(ToastrService);
+  private notificationService = inject(NotificationService);
   private dialogRef = inject(MatDialogRef<AddConsultancyModalComponent>, { optional: true });
   private dialogData = inject(MAT_DIALOG_DATA, { optional: true });
 
@@ -64,6 +68,11 @@ export class AddConsultancyModalComponent implements OnInit {
   isLoadingLocation = false;
   isLoadingCities = false;
 
+  // Session-Wise Commission Deals (Edit mode)
+  commissionDeals: ConsultancyCommissionDeal[] = [];
+  showDealModal = false;
+  editingDeal: ConsultancyCommissionDeal | null = null;
+
   constructor() { }
 
   ngOnInit(): void {
@@ -100,6 +109,7 @@ export class AddConsultancyModalComponent implements OnInit {
           representativeIds: data.representatives?.map((r: any) => r.id) || [],
           years: data.yearlyAdmissions?.map((y: any) => y.year) || []
         });
+        this.commissionDeals = data.commissionDeals || [];
         this.isLoading = false;
       },
       error: (err) => {
@@ -456,5 +466,53 @@ export class AddConsultancyModalComponent implements OnInit {
     } else {
       this.close.emit();
     }
+  }
+
+  openAddDealModal(): void {
+    this.editingDeal = null;
+    this.showDealModal = true;
+  }
+
+  openEditDealModal(deal: ConsultancyCommissionDeal): void {
+    this.editingDeal = deal;
+    this.showDealModal = true;
+  }
+
+  closeDealModal(): void {
+    this.showDealModal = false;
+    this.editingDeal = null;
+  }
+
+  onDealSaved(): void {
+    this.showDealModal = false;
+    this.editingDeal = null;
+    if (this.consultancyId) {
+      this.consultancyService.getCommissionDeals(this.consultancyId).subscribe({
+        next: (deals) => {
+          this.commissionDeals = deals || [];
+        }
+      });
+    }
+  }
+
+  async deleteDeal(deal: ConsultancyCommissionDeal): Promise<void> {
+    if (!this.consultancyId || !deal.id) return;
+    const confirmed = await this.notificationService.confirm(
+      'Delete Commission Deal',
+      `Delete session ${deal.session} deal (${deal.commissionPercentage}%)? Eligible students in ${deal.session} will revert to the global commission percentage.`,
+      'Delete',
+      'Cancel'
+    );
+    if (!confirmed) return;
+
+    this.consultancyService.deleteCommissionDeal(this.consultancyId, deal.id).subscribe({
+      next: () => {
+        this.toastr.success(`Deal for session ${deal.session} deleted.`, 'Deleted');
+        this.onDealSaved();
+      },
+      error: (err: any) => {
+        this.toastr.error(err?.error?.message || 'Failed to delete commission deal.', 'Error');
+      }
+    });
   }
 }
