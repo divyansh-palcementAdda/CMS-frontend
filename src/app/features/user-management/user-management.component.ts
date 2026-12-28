@@ -13,6 +13,7 @@ import { ConfirmationModalComponent } from '../../shared/components/confirmation
 import { AddUserModalComponent } from './components/add-user-modal/add-user-modal.component';
 import { BulkUploadModalComponent } from '../../shared/components/bulk-upload-modal/bulk-upload-modal.component';
 import { StatePreservationService } from '../../core/services/state-preservation.service';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 
 @Component({
   selector: 'app-user-management',
@@ -42,6 +43,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
   showDeleteModal = false;
   selectedUser: UserItem | null = null;
   showBulkUploadModal = false;
+  exporting = false;
 
   // Filtering & Sorting
   currentFilter: 'ALL' | 'ACTIVE' | 'INACTIVE' | 'ADMIN' = 'ALL';
@@ -50,6 +52,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
 
   constructor(
     public userService: UserService,
+    private excelExportService: ExcelExportService,
     private router: Router,
     private route: ActivatedRoute,
     private location: Location,
@@ -282,6 +285,70 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     if (!roleStr) return 'NA';
     const firstRole = roleStr.split(',')[0].trim().toLowerCase();
     return firstRole.replace(/\s+/g, '-');
+  }
+
+  exportToExcel(): void {
+    this.exporting = true;
+
+    let statusParam = '';
+    let roleParam = '';
+    if (this.currentFilter === 'ACTIVE') statusParam = 'ACTIVE';
+    else if (this.currentFilter === 'INACTIVE') statusParam = 'INACTIVE';
+    else if (this.currentFilter === 'ADMIN') roleParam = 'ADMIN';
+
+    this.userService.getUsersPaged(
+      0,
+      this.pageData?.totalCount || 10000,
+      this.searchTerm,
+      roleParam,
+      statusParam,
+      this.sortBy,
+      this.sortDirection
+    ).subscribe({
+      next: (res) => {
+        const rows = (res.content || []).map((item: UserItem, idx: number) => ({
+          ...item,
+          sNo: idx + 1,
+          roleDisplay: item.roles && item.roles.length > 0
+            ? item.roles.map(r => r.name).join(', ')
+            : (item.role || 'User')
+        }));
+
+        const columns: ExcelColumn<UserItem & { sNo: number; roleDisplay: string }>[] = [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'fullName', width: 28 },
+          { header: 'Total Applications', key: 'totalApplications', width: 18 },
+          { header: 'Forms (3 Days)', key: 'formsLast3Days', width: 16, transform: (v) => Number(v || 0) },
+          { header: 'Forms (7 Days)', key: 'formsLast7Days', width: 16, transform: (v) => Number(v || 0) },
+          { header: 'Total Admissions', key: 'totalAdmissions', width: 18 },
+          { header: 'Remaining Applications', key: 'remainingApplications', width: 22 },
+          { header: 'Cancelled Admissions', key: 'cancelledAdmissions', width: 20 },
+          { header: 'Cancelled Applications', key: 'cancelledApplications', width: 22 },
+          { header: 'Role', key: 'roleDisplay', width: 20 },
+          { header: 'Status', key: 'status', width: 14 }
+        ];
+
+        const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+        try {
+          this.excelExportService.exportToExcel({
+            sheetName: 'Users',
+            fileName: `User_Management_Export_${dateStr}`,
+            columns,
+            data: rows
+          });
+        } catch (err) {
+          console.error('Excel export failed', err);
+          alert('Export failed. Please try again.');
+        } finally {
+          this.exporting = false;
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch users for export', err);
+        alert('Export failed: could not load data. Please try again.');
+        this.exporting = false;
+      }
+    });
   }
 
   ngOnDestroy() {

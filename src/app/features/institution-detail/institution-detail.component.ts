@@ -11,6 +11,7 @@ import { CourseService } from '../../core/services/course.service';
 import { AdmissionService } from '../../core/services/admission.service';
 import { ConsultancyService } from '../../core/services/consultancy.service';
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
@@ -142,7 +143,8 @@ export class InstitutionDetailComponent implements OnInit, OnDestroy {
     private institutionService: InstitutionService,
     private courseService: CourseService,
     private admissionService: AdmissionService,
-    private consultancyService: ConsultancyService
+    private consultancyService: ConsultancyService,
+    private excelExportService: ExcelExportService
   ) {}
 
   ngOnInit(): void {
@@ -432,5 +434,122 @@ export class InstitutionDetailComponent implements OnInit, OnDestroy {
   }
 
   goBack(): void { window.history.back(); }
+
+  exportTableToExcel(
+    tableType: 'totalApps' | 'cancelledApps' | 'totalAdms' | 'cancelledAdms' | 'consultancies' | 'courses' | 'deleted'
+  ): void {
+    const instName = (this.detail?.basicInfo?.name || 'Institution').replace(/[^a-zA-Z0-9]+/g, '_');
+    const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+
+    const configs: Record<string, { sheetName: string; fileName: string; rows: any[]; columns: ExcelColumn<any>[] }> = {
+      totalApps: {
+        sheetName: 'Total Applications',
+        fileName: `${instName}_Total_Applications_${dateStr}`,
+        rows: this.filteredTotalApplications,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'studentName', width: 26 },
+          { header: 'Course', key: 'courseName', width: 26 },
+          { header: 'Fee Status', key: 'feeStatus', width: 14 },
+          { header: 'Source', key: 'source', width: 18, transform: (v) => v || 'N/A' },
+          { header: 'Session', key: 'session', width: 14 }
+        ]
+      },
+      cancelledApps: {
+        sheetName: 'Cancelled Applications',
+        fileName: `${instName}_Cancelled_Applications_${dateStr}`,
+        rows: this.filteredCancelledApplications,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'studentName', width: 26 },
+          { header: 'Course', key: 'courseName', width: 26 },
+          { header: 'Fee Status', key: 'feeStatus', width: 14 },
+          { header: 'Commission Status', key: 'commissionStatus', width: 18, transform: () => 'Cancelled' },
+          { header: 'Commission Amnt', key: 'commissionAmount', width: 18, transform: (v) => Number(v || 0) },
+          { header: 'Session', key: 'session', width: 14 }
+        ]
+      },
+      totalAdms: {
+        sheetName: 'Total Admissions',
+        fileName: `${instName}_Total_Admissions_${dateStr}`,
+        rows: this.filteredTotalAdmissions,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'studentName', width: 26 },
+          { header: 'Course', key: 'courseName', width: 26 },
+          { header: 'Fee Status', key: 'feeStatus', width: 14 },
+          { header: 'Source', key: 'source', width: 18, transform: (v) => v || 'N/A' },
+          { header: 'Session', key: 'session', width: 14 }
+        ]
+      },
+      cancelledAdms: {
+        sheetName: 'Cancelled Admissions',
+        fileName: `${instName}_Cancelled_Admissions_${dateStr}`,
+        rows: this.filteredCancelledAdmList,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'studentName', width: 26 },
+          { header: 'Course', key: 'courseName', width: 26 },
+          { header: 'Fee Status', key: 'feeStatus', width: 14 },
+          { header: 'Commission', key: 'commissionAmount', width: 16, transform: (v) => Number(v || 0) },
+          { header: 'Session', key: 'session', width: 14 }
+        ]
+      },
+      consultancies: {
+        sheetName: 'Consultancy Ownership',
+        fileName: `${instName}_Consultancies_${dateStr}`,
+        rows: this.filteredConsultancies,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Name', key: 'name', width: 28 },
+          { header: 'Email Id', key: 'email', width: 28 },
+          { header: 'Mobile Number', key: 'mobile', width: 16, transform: (v) => v || '—' },
+          { header: 'City', key: 'city', width: 18, transform: (v) => v || '—' },
+          { header: 'Status', key: 'status', width: 14 },
+          { header: 'Commission %', key: 'commission', width: 15, transform: (v) => (v ? `${v}%` : '—') }
+        ]
+      },
+      courses: {
+        sheetName: 'All Courses',
+        fileName: `${instName}_Courses_${dateStr}`,
+        rows: this.filteredCourses,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Course Name', key: 'name', width: 30 },
+          { header: 'Course Type', key: 'type', width: 18 },
+          { header: 'Duration', key: 'duration', width: 16 },
+          { header: 'Students', key: 'students', width: 12 },
+          { header: 'Status', key: 'status', width: 14 },
+          { header: 'Institution', key: 'institution', width: 28 }
+        ]
+      },
+      deleted: {
+        sheetName: 'Softly Deleted Records',
+        fileName: `${instName}_Deleted_Records_${dateStr}`,
+        rows: this.filteredSoftlyDeleted,
+        columns: [
+          { header: 'S.No', key: 'sNo', width: 8 },
+          { header: 'Record Name', key: 'recordName', width: 28 },
+          { header: 'Type', key: 'type', width: 16 },
+          { header: 'Deleted On', key: 'deletedOn', width: 18 },
+          { header: 'Deleted By', key: 'deletedBy', width: 22 },
+          { header: 'Status', key: 'status', width: 14 },
+          { header: 'Institution', key: 'institution', width: 28 }
+        ]
+      }
+    };
+
+    const config = configs[tableType];
+    if (!config) return;
+
+    const dataWithSNo = config.rows.map((row, idx) => ({ ...row, sNo: idx + 1 }));
+    this.excelExportService.exportToExcel({
+      sheetName: config.sheetName,
+      fileName: config.fileName,
+      columns: config.columns,
+      data: dataWithSNo
+    });
+  }
+
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 }

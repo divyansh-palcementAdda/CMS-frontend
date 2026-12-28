@@ -78,18 +78,36 @@
                 <span>Filters</span>
                 <span class="filter-count" *ngIf="isFilterActive">!</span>
               </button>
-              
-              <button class="btn-clear-filters" *ngIf="isFilterActive" (click)="clearFilters()" title="Clear all filters">
+
+              <button class="btn-clear-filters" *ngIf="isFilterActive" (click)="clearFilters()"
+                title="Clear all filters">
                 <i class="material-symbols-outlined">close</i>
                 <span>Clear All</span>
+              </button>
+
+              <button class="btn-export" (click)="exportToExcel()" [disabled]="exporting" [class.loading]="exporting"
+                title="Export filtered fee transactions to Excel">
+                <ng-container *ngIf="!exporting">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </ng-container>
+                <ng-container *ngIf="exporting">
+                  <span class="export-spinner"></span>
+                  <span>Exporting…</span>
+                </ng-container>
               </button>
             </div>
           </div>
           <div class="actions-right">
             <div class="search-wrapper">
               <i class="material-symbols-outlined search-icon">search</i>
-              <input type="text" class="search-input" placeholder="Search by student name or reference number..." 
-                     (input)="searchSubject.next($any($event.target).value)">
+              <input type="text" class="search-input" placeholder="Search by student name or reference number..."
+                (input)="searchSubject.next($any($event.target).value)">
             </div>
           </div>
         </div>
@@ -194,7 +212,8 @@
                   [class.ellipsis]="p === '...'" [disabled]="p === '...'" (click)="p !== '...' && goToPage(+p)">
                   {{ p }}
                 </button>
-                <button class="page-btn nav-btn" (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages">
+                <button class="page-btn nav-btn" (click)="goToPage(currentPage + 1)"
+                  [disabled]="currentPage === totalPages">
                   <i class="material-symbols-outlined">chevron_right</i>
                 </button>
               </div>
@@ -207,12 +226,8 @@
 </div>
 
 <!-- Filter Drawer Integration -->
-<app-filter-drawer
-  [isOpen]="isFilterDrawerOpen"
-  (close)="isFilterDrawerOpen = false"
-  (apply)="applyFilters()"
-  (clear)="clearFilters()"
->
+<app-filter-drawer [isOpen]="isFilterDrawerOpen" (close)="isFilterDrawerOpen = false" (apply)="applyFilters()"
+  (clear)="clearFilters()">
   <div class="filter-drawer-body">
     <div class="filter-group">
       <label>Course</label>
@@ -274,14 +289,8 @@
 </app-filter-drawer>
 
 <!-- Fee Payment Modal -->
-<app-fee-payment-modal
-  *ngIf="isModalVisible"
-  [isVisible]="isModalVisible"
-  [feeId]="selectedFee?.id"
-  [studentId]="selectedFee?.studentId"
-  [studentName]="selectedFee?.studentName || ''"
+<app-fee-payment-modal *ngIf="isModalVisible" [isVisible]="isModalVisible" [feeId]="selectedFee?.id"
+  [studentId]="selectedFee?.studentId" [studentName]="selectedFee?.studentName || ''"
   [isLateralEntry]="selectedFee?.isLateralEntry || false"
-  [lateralEntryRemarkInput]="selectedFee?.lateralEntryRemark || ''"
-  (close)="onModalClose()"
-  (saved)="onFeeSaved()"
-></app-fee-payment-modal>
+  [lateralEntryRemarkInput]="selectedFee?.lateralEntryRemark || ''" (close)="onModalClose()"
+  (saved)="onFeeSaved()"></app-fee-payment-modal>

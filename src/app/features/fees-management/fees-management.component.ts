@@ -8,6 +8,7 @@ import { CourseService } from '../../core/services/course.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { FeePaymentModalComponent } from '../admission-management/components/fee-payment-modal/fee-payment-modal.component';
 import { LeadSourceService } from '../../core/services/lead-source.service';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { TopbarComponent } from '../../shared/components/topbar/topbar.component';
@@ -76,6 +77,7 @@ export class FeesManagementComponent implements OnInit, OnDestroy {
   isFilterDrawerOpen = false;
   selectedFee: FeeHistory | null = null;
   modalContext: any = null;
+  exporting = false;
 
   protected readonly Math = Math;
 
@@ -83,6 +85,7 @@ export class FeesManagementComponent implements OnInit, OnDestroy {
     private feeService: FeeService,
     private courseService: CourseService,
     private leadSourceService: LeadSourceService,
+    private excelExportService: ExcelExportService,
     private notificationService: NotificationService,
     private router: Router,
     private route: ActivatedRoute
@@ -316,5 +319,57 @@ export class FeesManagementComponent implements OnInit, OnDestroy {
     this.loadHistory();
     this.loadStats();
     this.onModalClose();
+  }
+
+  exportToExcel(): void {
+    this.exporting = true;
+
+    this.feeService.getFeeHistory(0, this.totalElements || 10000, this.filters)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const items: FeeHistory[] = res.data?.content || res.content || [];
+          const rows = items.map((item, idx) => ({
+            ...item,
+            sNo: idx + 1
+          }));
+
+          const columns: ExcelColumn<FeeHistory & { sNo: number }>[] = [
+            { header: 'S.No', key: 'sNo', width: 8 },
+            { header: 'Student Name', key: 'studentName', width: 28 },
+            { header: 'Enrollment ID', key: 'enrollmentId', width: 18, transform: (v) => v || 'No ID' },
+            { header: 'Course', key: 'courseName', width: 26 },
+            { header: 'Amount Paid (₹)', key: 'amountPaid', width: 18, transform: (v) => Number(v || 0) },
+            {
+              header: 'Payment Date',
+              key: 'paymentDate',
+              width: 16,
+              transform: (v) => (v ? new Date(v).toLocaleDateString('en-GB') : '')
+            },
+            { header: 'Mode', key: 'paymentMode', width: 16 },
+            { header: 'Ref Number', key: 'referenceNo', width: 22, transform: (v) => v || '—' }
+          ];
+
+          const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+          try {
+            this.excelExportService.exportToExcel({
+              sheetName: 'Fee Transactions',
+              fileName: `Fees_Management_Export_${dateStr}`,
+              columns,
+              data: rows
+            });
+          } catch (err) {
+            console.error('Excel export failed', err);
+            this.notificationService.error('Error', 'Export failed. Please try again.');
+          } finally {
+            this.exporting = false;
+          }
+        },
+        error: (err) => {
+          console.error('Failed to fetch fee history for export', err);
+          this.notificationService.error('Error', 'Export failed: could not load data.');
+          this.exporting = false;
+        }
+      });
   }
 }

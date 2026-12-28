@@ -7,6 +7,7 @@ import { SidebarComponent } from '../../shared/components/sidebar/sidebar.compon
 import { TopbarComponent } from '../../shared/components/topbar/topbar.component';
 import { InstitutionService } from '../../core/services/institution.service';
 import { InstitutionPageData, InstitutionItem } from '../../core/models/institution.model';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
 import { AddInstitutionModalComponent } from './components/add-institution-modal/add-institution-modal.component';
@@ -50,6 +51,7 @@ export class InstitutionManagementComponent implements OnInit, OnDestroy {
 
   constructor(
     public institutionService: InstitutionService,
+    private excelExportService: ExcelExportService,
     private router: Router,
     private route: ActivatedRoute,
     private location: Location
@@ -224,6 +226,32 @@ export class InstitutionManagementComponent implements OnInit, OnDestroy {
       this.currentPage = page;
       this.calculatePagination();
     }
+  }
+
+  exportToExcel(): void {
+    const dataWithSNo = this.filteredInstitutions.map((item, idx) => ({
+      ...item,
+      sNo: idx + 1
+    }));
+
+    const columns: ExcelColumn<InstitutionItem & { sNo: number }>[] = [
+      { header: 'S.No', key: 'sNo', width: 8 },
+      { header: 'Name', key: 'name', width: 32 },
+      { header: 'Total Admissions', key: 'totalAdmissions', width: 18 },
+      { header: 'Total Applications', key: 'totalApplications', width: 18 },
+      { header: 'Cancelled Admissions', key: 'cancelledAdmissions', width: 20 },
+      { header: 'Cancelled Applications', key: 'cancelledApplications', width: 22 },
+      { header: 'Status', key: 'status', width: 14 },
+      { header: 'Course', key: 'course', width: 24 }
+    ];
+
+    const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    this.excelExportService.exportToExcel({
+      sheetName: 'Institutions',
+      fileName: `Institution_Management_Export_${dateStr}`,
+      columns,
+      data: dataWithSNo
+    });
   }
 
   getPagesArray(): number[] {

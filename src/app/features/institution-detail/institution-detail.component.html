@@ -339,6 +339,16 @@
               <div class="table-tools">
                 <button *ngIf="appFilterSource || appFilterScholar" class="btn-clear"
                   (click)="clearApplicationFilter()">Clear Filter</button>
+                <button class="btn-export" (click)="exportTableToExcel('totalApps')"
+                  [disabled]="filteredTotalApplications.length === 0" title="Export all applications to Excel">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </button>
                 <div class="search-box">
                   <input type="text" placeholder="Search Applications" [(ngModel)]="totalAppSearch">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -420,6 +430,17 @@
             <div class="table-header-row">
               <h3>Cancelled Applications</h3>
               <div class="table-tools">
+                <button class="btn-export" (click)="exportTableToExcel('cancelledApps')"
+                  [disabled]="filteredCancelledApplications.length === 0"
+                  title="Export all cancelled applications to Excel">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </button>
                 <div class="search-box">
                   <input type="text" placeholder="Search Cancelled" [(ngModel)]="cancelledAppSearch">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -502,6 +523,16 @@
               <div class="table-tools">
                 <button *ngIf="admFilterSource || admFilterScholar" class="btn-clear"
                   (click)="clearAdmissionFilter()">Clear Filter</button>
+                <button class="btn-export" (click)="exportTableToExcel('totalAdms')"
+                  [disabled]="filteredTotalAdmissions.length === 0" title="Export all admissions to Excel">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </button>
                 <div class="search-box">
                   <input type="text" placeholder="Search Admissions" [(ngModel)]="totalAdmSearch">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -581,6 +612,17 @@
             <div class="table-header-row">
               <h3>Cancelled Admissions</h3>
               <div class="table-tools">
+                <button class="btn-export" (click)="exportTableToExcel('cancelledAdms')"
+                  [disabled]="filteredCancelledAdmList.length === 0"
+                  title="Export all cancelled admissions to Excel">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </button>
                 <div class="search-box">
                   <input type="text" placeholder="Search Cancelled" [(ngModel)]="cancelledAdmSearch">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -658,8 +700,20 @@
             <div class="table-header-row">
               <h3>Consultancy Ownership <span *ngIf="consultancyStatusFilter" class="active-filter">({{
                   consultancyStatusFilter }})</span></h3>
-              <button *ngIf="consultancyStatusFilter" class="btn-clear" (click)="clearConsultancyFilter()">Clear
-                Filter</button>
+              <div class="table-tools">
+                <button *ngIf="consultancyStatusFilter" class="btn-clear" (click)="clearConsultancyFilter()">Clear
+                  Filter</button>
+                <button class="btn-export" (click)="exportTableToExcel('consultancies')"
+                  [disabled]="filteredConsultancies.length === 0" title="Export all consultancies to Excel">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Export Excel</span>
+                </button>
+              </div>
             </div>
             <div class="table-wrapper">
               <table class="custom-table">
@@ -738,6 +792,16 @@
           <div class="table-header-row">
             <h3 class="table-title">All Courses</h3>
             <div class="table-tools">
+              <button class="btn-export" (click)="exportTableToExcel('courses')"
+                [disabled]="filteredCourses.length === 0" title="Export all courses to Excel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export Excel</span>
+              </button>
               <div class="search-box">
                 <input type="text" placeholder="Search Courses" [(ngModel)]="coursesSearch">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -816,6 +880,18 @@
         <div class="table-card table-only" style="padding: 24px">
           <div class="table-header-row">
             <h3 class="table-title danger-text">Softly Deleted Records</h3>
+            <div class="table-tools">
+              <button class="btn-export" (click)="exportTableToExcel('deleted')"
+                [disabled]="filteredSoftlyDeleted.length === 0" title="Export all deleted records to Excel">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export Excel</span>
+              </button>
+            </div>
           </div>
           <div class="table-wrapper">
             <table>

@@ -13,6 +13,8 @@ import { TopbarComponent } from '../../shared/components/topbar/topbar.component
 import { FilterPipe } from '../../shared/pipes/filter.pipe';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
+import { forkJoin, of } from 'rxjs';
 
 @Component({
   selector: 'app-unmapped-records',
@@ -35,6 +37,7 @@ export class UnmappedRecordsComponent implements OnInit {
   currentTab = signal<string>('students');
   data = signal<any[]>([]);
   loading = signal<boolean>(false);
+  exporting = signal<boolean>(false);
   searchText = signal<string>('');
 
   // Pagination Signals
@@ -59,6 +62,7 @@ export class UnmappedRecordsComponent implements OnInit {
   private consultancyService = inject(ConsultancyService);
   private dialog = inject(MatDialog);
   private router = inject(Router);
+  private excelExportService = inject(ExcelExportService);
   private filterPipe = new FilterPipe();
 
   // Computed Values
@@ -271,6 +275,136 @@ export class UnmappedRecordsComponent implements OnInit {
       if (result) {
         this.loadData();
         this.loadStats();
+      }
+    });
+  }
+
+  exportToExcel(): void {
+    const tab = this.currentTab();
+    const total = this.totalElements();
+    const search = this.searchText();
+
+    if (total === 0 && this.data().length === 0) {
+      alert('No records available to export.');
+      return;
+    }
+
+    this.exporting.set(true);
+
+    const fetchPage = (page: number, size: number) => {
+      switch (tab) {
+        case 'students': return this.unmappedService.getUnmappedStudents(page, size, search);
+        case 'users': return this.unmappedService.getUnmappedUsers(page, size, search);
+        case 'courses': return this.unmappedService.getUnmappedCourses(page, size, search);
+        case 'consultancies-users': return this.unmappedService.getConsultanciesWithoutUsers(page, size, search);
+        case 'consultancies-courses': return this.unmappedService.getConsultanciesWithoutCourses(page, size, search);
+        default: return of({ content: [] });
+      }
+    };
+
+    const batchSize = 50;
+    const totalPagesToFetch = Math.ceil((total || this.data().length) / batchSize);
+    const requests = total <= this.data().length && this.currentPage() === 1
+      ? [of({ content: this.data() })]
+      : Array.from({ length: totalPagesToFetch }, (_, pageIdx) => fetchPage(pageIdx, batchSize));
+
+    forkJoin(requests).subscribe({
+      next: (responses: any[]) => {
+        const items: any[] = responses.flatMap(res => res?.content || []);
+        const rows = items.map((item, idx) => ({
+          ...item,
+          sNo: idx + 1,
+          displayName: item.fullName || item.name || '',
+          roleDisplay: item.roles && item.roles.length > 0
+            ? item.roles.map((r: any) => r.name).join(', ')
+            : (item.role || 'User'),
+          locationDisplay: [item.city, item.state].filter(Boolean).join(', ') || '—'
+        }));
+
+        const columnConfigs: Record<string, { sheetName: string; columns: ExcelColumn<any>[] }> = {
+          students: {
+            sheetName: 'Unmapped Students',
+            columns: [
+              { header: 'S.No', key: 'sNo', width: 8 },
+              { header: 'Enrollment ID', key: 'enrollmentId', width: 18 },
+              { header: 'Student Name', key: 'displayName', width: 26 },
+              { header: 'Phone Number', key: 'phoneNumber', width: 16, transform: (v) => v || '—' },
+              { header: 'Email', key: 'email', width: 26, transform: (v) => v || '—' },
+              { header: 'Enrolled Course', key: 'courseName', width: 26, transform: (v) => v || '—' },
+              { header: 'Counselled By', key: 'counselorName', width: 22, transform: (v) => v || '—' },
+              { header: 'Application Date', key: 'admissionDate', width: 16, transform: (v) => v || '—' }
+            ]
+          },
+          users: {
+            sheetName: 'Unmapped Users',
+            columns: [
+              { header: 'S.No', key: 'sNo', width: 8 },
+              { header: 'Name', key: 'displayName', width: 26 },
+              { header: 'Role', key: 'roleDisplay', width: 22 },
+              { header: 'Email', key: 'email', width: 28, transform: (v) => v || '—' },
+              { header: 'Status', key: 'status', width: 14, transform: () => 'Active' }
+            ]
+          },
+          courses: {
+            sheetName: 'Unmapped Courses',
+            columns: [
+              { header: 'S.No', key: 'sNo', width: 8 },
+              { header: 'Course Name', key: 'displayName', width: 30 },
+              { header: 'Course Type', key: 'courseTypeName', width: 20, transform: (v) => v || '—' },
+              { header: 'Duration', key: 'duration', width: 14, transform: (v) => `${v || 0} Years` },
+              { header: 'Status', key: 'status', width: 14, transform: () => 'Active' }
+            ]
+          },
+          'consultancies-users': {
+            sheetName: 'Consultancies (No Users)',
+            columns: [
+              { header: 'S.No', key: 'sNo', width: 8 },
+              { header: 'Consultancy Name', key: 'displayName', width: 28 },
+              { header: 'Location', key: 'locationDisplay', width: 24 },
+              { header: 'Commission %', key: 'commissionPercentage', width: 15, transform: (v) => `${v ?? 0}%` },
+              { header: 'Admissions', key: 'totalAdmissions', width: 14, transform: (v) => Number(v || 0) },
+              { header: 'Apps', key: 'totalApplications', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Can. Adm', key: 'totalCancelledAdmissions', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Can. Apps', key: 'totalCancelledApplications', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Status', key: 'status', width: 14, transform: () => 'Active' }
+            ]
+          },
+          'consultancies-courses': {
+            sheetName: 'Consultancies (No Courses)',
+            columns: [
+              { header: 'S.No', key: 'sNo', width: 8 },
+              { header: 'Consultancy Name', key: 'displayName', width: 28 },
+              { header: 'Location', key: 'locationDisplay', width: 24 },
+              { header: 'Commission %', key: 'commissionPercentage', width: 15, transform: (v) => `${v ?? 0}%` },
+              { header: 'Admissions', key: 'totalAdmissions', width: 14, transform: (v) => Number(v || 0) },
+              { header: 'Apps', key: 'totalApplications', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Can. Adm', key: 'totalCancelledAdmissions', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Can. Apps', key: 'totalCancelledApplications', width: 12, transform: (v) => Number(v || 0) },
+              { header: 'Status', key: 'status', width: 14, transform: () => 'Active' }
+            ]
+          }
+        };
+
+        const cfg = columnConfigs[tab];
+        const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+        try {
+          this.excelExportService.exportToExcel({
+            sheetName: cfg.sheetName,
+            fileName: `Unmapped_${tab}_${dateStr}`,
+            columns: cfg.columns,
+            data: rows
+          });
+        } catch (err) {
+          console.error('Excel export failed', err);
+          alert('Export failed. Please try again.');
+        } finally {
+          this.exporting.set(false);
+        }
+      },
+      error: (err: any) => {
+        console.error('Failed to fetch unmapped records for export', err);
+        alert('Export failed: could not load data. Please try again.');
+        this.exporting.set(false);
       }
     });
   }

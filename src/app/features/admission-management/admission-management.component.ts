@@ -1648,7 +1648,10 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
       this.filters.courseIds,
       this.filters.duplicateOnly ?? undefined,
       this.filters.excludeDuplicate ?? undefined,
-      this.filters.includeDuplicate ?? undefined
+      this.filters.includeDuplicate ?? undefined,
+      this.filters.appStartDate,
+      this.filters.appEndDate,
+      this.filters.isLateralEntry ?? undefined
     ).subscribe({
       next: (blob: Blob) => {
         const tab = this.filters.tab || 'all';
@@ -1682,6 +1685,24 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
     if (this.filters.statusFilter) parts.push(`Status: ${this.filters.statusFilter}`);
     if (this.filters.state) parts.push(`State: ${this.filters.state}`);
     if (this.filters.city) parts.push(`City: ${this.filters.city}`);
+    if (this.filters.states?.length) parts.push(`States: ${this.filters.states.join(', ')}`);
+    if (this.filters.cities?.length) parts.push(`Cities: ${this.filters.cities.join(', ')}`);
+    if (this.filters.sessions?.length) parts.push(`Sessions: ${this.filters.sessions.join(', ')}`);
+    if (this.filters.courseTypes?.length) parts.push(`Course Types: ${this.filters.courseTypes.join(', ')}`);
+    if (this.filters.admissionTypes?.length) parts.push(`Admission Types: ${this.filters.admissionTypes.join(', ')}`);
+    if (this.filters.leadSources?.length) parts.push(`Lead Sources: ${this.filters.leadSources.length} selected`);
+    if (this.filters.userIds?.length) parts.push(`Counselors: ${this.filters.userIds.length} selected`);
+    if (this.filters.consultancyIds?.length) parts.push(`Consultancies: ${this.filters.consultancyIds.length} selected`);
+    if (this.filters.courseIds?.length) parts.push(`Courses: ${this.filters.courseIds.length} selected`);
+    if (this.filters.commissionStatus) parts.push(`Commission: ${this.filters.commissionStatus}`);
+    if (this.filters.statFilter) parts.push(`Stat Filter: ${this.filters.statFilter}`);
+    if (this.filters.fiftyPercentFeesPaid !== null) parts.push(`50% Fees Paid: ${this.filters.fiftyPercentFeesPaid ? 'Yes' : 'No'}`);
+    if (this.filters.isLateralEntry !== null) parts.push(`Lateral Entry: ${this.filters.isLateralEntry ? 'Yes' : 'No'}`);
+    if (this.filters.duplicateOnly) parts.push('Duplicate Only: Yes');
+    if (this.filters.excludeDuplicate) parts.push('Exclude Duplicate: Yes');
+    if (this.filters.includeDuplicate) parts.push('Include Duplicate: Yes');
+    if (this.filters.appStartDate || this.filters.appEndDate) parts.push(`App Date: ${this.filters.appStartDate || '...'} to ${this.filters.appEndDate || '...'}`);
+    if (this.filters.admStartDate || this.filters.admEndDate) parts.push(`Adm Date: ${this.filters.admStartDate || '...'} to ${this.filters.admEndDate || '...'}`);
     if (this.filters.isDiscounted === true) parts.push('Discount: Discounted Only');
     if (this.filters.courseId) {
       const course = this.courses.find(c => c.id === this.filters.courseId);

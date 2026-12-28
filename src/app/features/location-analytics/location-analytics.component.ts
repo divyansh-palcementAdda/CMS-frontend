@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { Subject, Subscription, forkJoin } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import * as XLSX from 'xlsx';
+import { saveAs } from 'file-saver';
 
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { TopbarComponent } from '../../shared/components/topbar/topbar.component';
@@ -73,6 +75,7 @@ export class LocationAnalyticsComponent implements OnInit, OnDestroy {
 
   // UI States
   loading = true;
+  exporting = false;
   showFilterDrawer = false;
   activeFilterCount = 0;
   searchTerm = '';
@@ -532,8 +535,98 @@ export class LocationAnalyticsComponent implements OnInit, OnDestroy {
     this.loadAllAnalytics();
   }
 
-  placeholderDownload(): void {
-    alert('Excel Report Download placeholder triggered. Future reporting extension template is ready.');
+  exportToExcel(): void {
+    this.exporting = true;
+    const requestPayload = { ...this.filters };
+
+    forkJoin({
+      cities: this.locationAnalyticsService.getCitiesAnalytics({
+        ...requestPayload,
+        page: 1,
+        size: this.totalCitiesCount || 10000
+      }),
+      states: this.locationAnalyticsService.getStatesAnalytics({
+        ...requestPayload,
+        page: 1,
+        size: this.totalStatesCount || 10000
+      }),
+      genders: this.locationAnalyticsService.getGendersAnalytics({
+        ...requestPayload,
+        page: 1,
+        size: this.totalGendersCount || 10000
+      }),
+      castes: this.locationAnalyticsService.getCastesAnalytics({
+        ...requestPayload,
+        page: 1,
+        size: this.totalCastesCount || 10000
+      })
+    }).subscribe({
+      next: ({ cities, states, genders, castes }) => {
+        try {
+          const wb: XLSX.WorkBook = XLSX.utils.book_new();
+
+          const appendSheet = (sheetName: string, headers: string[], rows: any[][], widths: number[]) => {
+            const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+            ws['!cols'] = widths.map(w => ({ wch: w }));
+            XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          };
+
+          const cityRows = (cities?.content || this.topCitiesByApps || []).map((item: LocationAnalyticsDTO, idx: number) => [
+            idx + 1,
+            item.city || 'N/A',
+            item.state || 'N/A',
+            item.totalApplications ?? 0,
+            item.totalAdmissions ?? 0,
+            item.remainingApplications ?? 0
+          ]);
+          appendSheet('Cities', ['S.No', 'City', 'State', 'Applications', 'Admissions', 'Remaining'], cityRows, [8, 24, 22, 16, 16, 16]);
+
+          const stateRows = (states?.content || this.topStatesByApps || []).map((item: LocationAnalyticsDTO, idx: number) => [
+            idx + 1,
+            item.state || 'N/A',
+            item.totalApplications ?? 0,
+            item.totalAdmissions ?? 0,
+            item.remainingApplications ?? 0
+          ]);
+          appendSheet('States', ['S.No', 'State', 'Applications', 'Admissions', 'Remaining'], stateRows, [8, 26, 16, 16, 16]);
+
+          const genderRows = (genders?.content || this.topGendersByApps || []).map((item: LocationAnalyticsDTO, idx: number) => [
+            idx + 1,
+            item.gender || 'N/A',
+            item.totalApplications ?? 0,
+            item.totalAdmissions ?? 0,
+            item.remainingApplications ?? 0
+          ]);
+          appendSheet('Genders', ['S.No', 'Gender', 'Applications', 'Admissions', 'Remaining'], genderRows, [8, 20, 16, 16, 16]);
+
+          const casteRows = (castes?.content || this.topCastesByApps || []).map((item: LocationAnalyticsDTO, idx: number) => [
+            idx + 1,
+            item.casteCategory || 'N/A',
+            item.totalApplications ?? 0,
+            item.totalAdmissions ?? 0,
+            item.remainingApplications ?? 0
+          ]);
+          appendSheet('Castes', ['S.No', 'Caste Category', 'Applications', 'Admissions', 'Remaining'], casteRows, [8, 22, 16, 16, 16]);
+
+          const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+          const blob = new Blob([excelBuffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
+          const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+          saveAs(blob, `Location_Analytics_Export_${dateStr}.xlsx`);
+        } catch (err) {
+          console.error('Location analytics Excel export failed', err);
+          alert('Export failed. Please try again.');
+        } finally {
+          this.exporting = false;
+        }
+      },
+      error: (err) => {
+        console.error('Failed to fetch location analytics for export', err);
+        alert('Export failed: could not load data. Please try again.');
+        this.exporting = false;
+      }
+    });
   }
 
   // ── Searchable Modal Selector Helpers ─────────────────────────────
