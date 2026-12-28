@@ -218,6 +218,7 @@ export class MappingModalComponent implements OnInit {
         discountType: [null],
         discountValue: [0, [Validators.min(0)]],
         scholarshipDetails: [''],
+        sourceNarration: ['', [Validators.required, Validators.maxLength(1000)]],
         feeAmount: [null],
         paymentMode: ['CASH'],
         referenceNo: [''],
@@ -666,6 +667,19 @@ export class MappingModalComponent implements OnInit {
   getCourseName(id: number): string { return this.courses.find(c => c.id === id)?.name || '—'; }
   getInstName(id: number): string { return this.institutions.find(i => i.id === id)?.name || '—'; }
 
+  get sourceNarrationLength(): number {
+    return (this.mappingForm?.get('sourceNarration')?.value || '').length;
+  }
+
+  get sourceNarrationError(): string | null {
+    const ctrl = this.mappingForm?.get('sourceNarration');
+    if (!ctrl || (!ctrl.touched && !ctrl.dirty)) return null;
+    const val = (ctrl.value || '').trim();
+    if (!val) return 'Source narration is required when mapping a student.';
+    if ((ctrl.value || '').length > 1000) return 'Source narration cannot exceed 1000 characters.';
+    return null;
+  }
+
   // ── Step / Flow Navigation ─────────────────────────────────────────────────
   get canProceed(): boolean {
     if (this.isStudents) {
@@ -673,8 +687,10 @@ export class MappingModalComponent implements OnInit {
       const rep = this.mappingForm.get('admittedByUserId')?.value;
       const con = this.mappingForm.get('consultancyId')?.value;
       const ls = this.mappingForm.get('leadSourceId')?.value;
+      const narration = this.mappingForm.get('sourceNarration')?.value;
       if (!src || !rep || !ls) return false;
       if (src === 'CONSULTANCY' && !con) return false;
+      if (!narration || !String(narration).trim() || String(narration).trim().length > 1000) return false;
       return true;
     }
 
@@ -720,6 +736,7 @@ export class MappingModalComponent implements OnInit {
         items.push({ label: 'Consultancy', value: this.getConName(fv.consultancyId), icon: 'apartment' });
       }
       items.push({ label: 'Lead Source', value: this.leadSources.find(s => s.id === fv.leadSourceId)?.name || '—', icon: 'campaign' });
+      items.push({ label: 'Source Narration', value: String(fv.sourceNarration || '').trim() || '—', icon: 'notes' });
       items.push({ label: 'Scholar Status', value: fv.isScholar ? '✓ Yes — Scholarship Applied' : 'No', icon: 'school' });
 
       if (!fv.isScholar && fv.discountType) {
@@ -765,6 +782,7 @@ export class MappingModalComponent implements OnInit {
     const fv = this.mappingForm.getRawValue();
     const payload = {
       ...fv,
+      sourceNarration: fv.sourceNarration ? String(fv.sourceNarration).trim() : '',
       courseIds: sanitizeIds(Array.from(this.selectedCourseIds)),
       institutionIds: sanitizeIds(Array.from(this.selectedInstitutionIds))
     };

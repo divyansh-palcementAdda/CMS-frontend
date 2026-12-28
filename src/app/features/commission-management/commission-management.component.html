@@ -1,0 +1,472 @@
+<div class="dashboard-layout">
+  <app-sidebar></app-sidebar>
+
+  <div class="dashboard-body">
+    <app-topbar></app-topbar>
+
+    <main class="main-content commission-main-content">
+      <div class="commission-page">
+        <!-- Header -->
+        <div class="page-header">
+          <div class="header-left">
+            <a routerLink="/admin/dashboard" class="back-btn" title="Back to Dashboard">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </a>
+            <div>
+              <h2 class="page-title">Commission Payment Management</h2>
+              <p class="page-subtitle">Manage paid and unpaid commissions across consultancies, users, and student admissions.</p>
+            </div>
+          </div>
+
+          <!-- Status Toggle (Paid / Unpaid / All) -->
+          <div class="status-segment" role="tablist" aria-label="Commission payment filter">
+            <button type="button" [class.active]="statusTab === 'UNPAID'" (click)="switchStatusTab('UNPAID')">
+              Unpaid
+            </button>
+            <button type="button" [class.active]="statusTab === 'PAID'" (click)="switchStatusTab('PAID')">
+              Paid
+            </button>
+            <button type="button" [class.active]="statusTab === 'ALL'" (click)="switchStatusTab('ALL')">
+              All
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary KPI Strip (reconciled with dashboard) -->
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <span class="kpi-label">Total Projected</span>
+            <strong class="kpi-value">₹{{ fmt(summary.totalProjectedAmount) }}</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Total Payable</span>
+            <strong class="kpi-value">₹{{ fmt(summary.totalPayableAmount) }}</strong>
+          </div>
+          <div class="kpi-card kpi-clickable" [class.selected]="statusTab === 'PAID'" (click)="switchStatusTab('PAID')">
+            <span class="kpi-label">Total Paid Amount</span>
+            <strong class="kpi-value text-green">₹{{ fmt(summary.totalPaidAmount) }}</strong>
+          </div>
+          <div class="kpi-card kpi-clickable" [class.selected]="statusTab === 'UNPAID'" (click)="switchStatusTab('UNPAID')">
+            <span class="kpi-label">Total Unpaid Amount</span>
+            <strong class="kpi-value text-amber">₹{{ fmt(summary.totalUnpaidAmount) }}</strong>
+          </div>
+          <div class="kpi-card kpi-accent">
+            <span class="kpi-label">Filtered Total ({{ summary.filteredRecordCount }} records)</span>
+            <strong class="kpi-value">₹{{ fmt(summary.filteredCommissionAmount) }}</strong>
+          </div>
+        </div>
+
+        <!-- View Switcher Tabs -->
+        <div class="view-tabs-bar">
+          <div class="view-tabs">
+            <button type="button" class="view-tab" [class.active]="activeView === 'consultancy'" (click)="switchView('consultancy')">
+              🏢 Consultancy Wise
+            </button>
+            <button type="button" class="view-tab" [class.active]="activeView === 'user'" (click)="switchView('user')">
+              👤 User Wise
+            </button>
+            <button type="button" class="view-tab" [class.active]="activeView === 'student'" (click)="switchView('student')">
+              🎓 Student Wise
+            </button>
+          </div>
+
+          <div class="entries-control">
+            <span>Show</span>
+            <select [(ngModel)]="size" (change)="onPageSizeChange()">
+              <option [value]="10">10</option>
+              <option [value]="20">20</option>
+              <option [value]="50">50</option>
+              <option [value]="100">100</option>
+            </select>
+            <span>entries</span>
+          </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="filter-panel">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text"
+                   [ngModel]="search"
+                   (ngModelChange)="onSearchInput($event)"
+                   placeholder="Search consultancy, firm, representative, user, student, course, session..." />
+          </div>
+
+          <select [(ngModel)]="sessionFilter" (change)="onFilterChange()" aria-label="Academic Session">
+            <option value="">All Sessions</option>
+            <option *ngFor="let s of filterOptions.sessions" [value]="s">Session {{ s }}</option>
+          </select>
+
+          <select [(ngModel)]="consultancyFilterId" (change)="onFilterChange()" aria-label="Consultancy">
+            <option [ngValue]="null">All Consultancies</option>
+            <option *ngFor="let c of filterOptions.consultancies" [ngValue]="c.id">{{ c.label }}</option>
+          </select>
+
+          <select [(ngModel)]="userFilterId" (change)="onFilterChange()" aria-label="User">
+            <option [ngValue]="null">All Users</option>
+            <option *ngFor="let u of filterOptions.users" [ngValue]="u.id">{{ u.label }}</option>
+          </select>
+
+          <select [(ngModel)]="courseFilterId" (change)="onFilterChange()" aria-label="Course">
+            <option [ngValue]="null">All Courses</option>
+            <option *ngFor="let c of filterOptions.courses" [ngValue]="c.id">{{ c.label }}</option>
+          </select>
+
+          <select [(ngModel)]="commissionPercentageFilter" (change)="onFilterChange()" aria-label="Commission Percentage">
+            <option [ngValue]="null">All Rates %</option>
+            <option *ngFor="let pct of filterOptions.commissionPercentages" [ngValue]="pct">{{ pct }}%</option>
+          </select>
+
+          <select [(ngModel)]="feeStatusFilter" (change)="onFilterChange()" aria-label="Fee Payment Status">
+            <option value="ALL">All Fee Statuses</option>
+            <option value="FIFTY_PERCENT">50% Fees Paid</option>
+            <option value="PROVISIONAL">Provisional Paid</option>
+            <option value="UNPAID">Fees Unpaid</option>
+          </select>
+
+          <select *ngIf="activeView === 'student'" [(ngModel)]="commissionStatusFilter" (change)="onFilterChange()" aria-label="Commission Status">
+            <option value="">All Commission Statuses</option>
+            <option value="CALCULATED">Calculated</option>
+            <option value="PARTIALLY_PAID">Partially Paid</option>
+            <option value="DISPUTED">Disputed</option>
+            <option value="PAID">Paid</option>
+            <option value="PENDING">Pending</option>
+            <option value="WAIVED">Waived</option>
+          </select>
+
+          <button type="button" class="btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">
+            Clear Filters
+          </button>
+        </div>
+
+        <!-- Table Card -->
+        <div class="table-card">
+          <!-- Error State -->
+          <div *ngIf="!loading && error" class="state-box error-box">
+            <p>{{ error }}</p>
+            <button type="button" class="btn-retry" (click)="loadData()">Retry</button>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div *ngIf="loading" class="loading-box">
+            <div class="loader-spinner"></div>
+            <span>Loading {{ activeView }} commission records...</span>
+          </div>
+
+          <!-- 1. CONSULTANCY WISE TABLE -->
+          <div class="table-responsive" *ngIf="!loading && !error && activeView === 'consultancy'">
+            <table *ngIf="consultancyRows.length > 0; else emptyState">
+              <thead>
+                <tr>
+                  <th class="sortable" (click)="toggleSort('consultancyName')">
+                    Consultancy Name <span class="sort-ind">{{ sortIcon('consultancyName') }}</span>
+                  </th>
+                  <th class="sortable" (click)="toggleSort('firmName')">
+                    Firm Name <span class="sort-ind">{{ sortIcon('firmName') }}</span>
+                  </th>
+                  <th>Representative(s)</th>
+                  <th class="sortable text-right" (click)="toggleSort('commissionAmount')">
+                    Commission Amount <span class="sort-ind">{{ sortIcon('commissionAmount') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('sessionCommissionPercentage')">
+                    Session Commission % <span class="sort-ind">{{ sortIcon('sessionCommissionPercentage') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('fiftyPercentPaidStudents')">
+                    50% Fee Paid Students <span class="sort-ind">{{ sortIcon('fiftyPercentPaidStudents') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('provisionalFeePaidStudents')">
+                    Provisional Fee Paid Students <span class="sort-ind">{{ sortIcon('provisionalFeePaidStudents') }}</span>
+                  </th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of consultancyRows">
+                  <td>
+                    <div class="primary-cell">{{ row.consultancyName }}</div>
+                    <small class="sub-cell" *ngIf="row.unpaidStudentsCount > 0 && statusTab !== 'PAID'">
+                      {{ row.unpaidStudentsCount }} unpaid record(s)
+                    </small>
+                  </td>
+                  <td>{{ row.firmName || 'N/A' }}</td>
+                  <td>
+                    <ng-container *ngIf="formatRepSummary(row.representativeNames) as rep">
+                      <span class="rep-chip" [title]="rep.fullList">
+                        {{ rep.primary }}
+                        <span class="rep-more" *ngIf="rep.extra > 0">+{{ rep.extra }} more</span>
+                      </span>
+                    </ng-container>
+                  </td>
+                  <td class="text-right">
+                    <span class="amount-bold" [class.text-green]="statusTab === 'PAID'" [class.text-indigo]="statusTab !== 'PAID'">
+                      ₹{{ fmt(row.commissionAmount) }}
+                    </span>
+                    <small class="sub-cell block" *ngIf="statusTab === 'ALL'">
+                      Paid ₹{{ fmt(row.paidAmount) }} · Unpaid ₹{{ fmt(row.unpaidAmount) }}
+                    </small>
+                  </td>
+                  <td class="text-center">
+                    <span class="rate-pill">{{ row.sessionCommissionPercentage }}%</span>
+                    <small class="sub-cell block">
+                      {{ row.hasSessionSpecificDeal ? ('Session ' + row.effectiveSession + ' Deal') : ('Global Fallback') }}
+                    </small>
+                  </td>
+                  <td class="text-center">
+                    <span class="count-badge green">{{ row.fiftyPercentPaidStudents }}</span>
+                  </td>
+                  <td class="text-center">
+                    <span class="count-badge amber">{{ row.provisionalFeePaidStudents }}</span>
+                  </td>
+                  <td>
+                    <div class="actions-cell">
+                      <button type="button" class="act-btn view" title="View Details" (click)="onViewConsultancy(row.consultancyId)">View</button>
+                      <button type="button" class="act-btn edit" title="Edit Consultancy &amp; Deals" (click)="onEditConsultancy(row.consultancyId)">Edit</button>
+                      <button type="button" class="act-btn delete" title="Delete Consultancy" (click)="onDeleteConsultancy(row)">Delete</button>
+                      <button type="button" class="act-btn pay"
+                              *ngIf="row.unpaidAmount > 0"
+                              (click)="openPayConsultancy(row)">
+                        Pay Amount
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 2. USER WISE TABLE -->
+          <div class="table-responsive" *ngIf="!loading && !error && activeView === 'user'">
+            <table *ngIf="userRows.length > 0; else emptyState">
+              <thead>
+                <tr>
+                  <th class="sortable" (click)="toggleSort('userName')">
+                    User Name <span class="sort-ind">{{ sortIcon('userName') }}</span>
+                  </th>
+                  <th class="sortable text-right" (click)="toggleSort('commissionAmount')">
+                    Commission Amount <span class="sort-ind">{{ sortIcon('commissionAmount') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('assignedConsultanciesCount')">
+                    Assigned Consultancies <span class="sort-ind">{{ sortIcon('assignedConsultanciesCount') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('fiftyPercentPaidStudents')">
+                    50% Fee Paid Students <span class="sort-ind">{{ sortIcon('fiftyPercentPaidStudents') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('provisionalFeePaidStudents')">
+                    Provisional Fee Paid Students <span class="sort-ind">{{ sortIcon('provisionalFeePaidStudents') }}</span>
+                  </th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of userRows">
+                  <td>
+                    <div class="primary-cell">{{ row.fullName }}</div>
+                    <small class="sub-cell">{{ row.email }}</small>
+                  </td>
+                  <td class="text-right">
+                    <span class="amount-bold" [class.text-green]="statusTab === 'PAID'" [class.text-indigo]="statusTab !== 'PAID'">
+                      ₹{{ fmt(row.commissionAmount) }}
+                    </span>
+                    <small class="sub-cell block" *ngIf="statusTab === 'ALL'">
+                      Paid ₹{{ fmt(row.paidAmount) }} · Unpaid ₹{{ fmt(row.unpaidAmount) }}
+                    </small>
+                  </td>
+                  <td class="text-center">
+                    <span class="count-badge indigo" [title]="row.assignedConsultancyNames.join(', ') || 'None'">
+                      {{ row.assignedConsultanciesCount }}
+                    </span>
+                    <small class="sub-cell block" *ngIf="row.assignedConsultancyNames.length > 0">
+                      {{ row.assignedConsultancyNames[0] }}<span *ngIf="row.assignedConsultancyNames.length > 1"> +{{ row.assignedConsultancyNames.length - 1 }}</span>
+                    </small>
+                  </td>
+                  <td class="text-center">
+                    <span class="count-badge green">{{ row.fiftyPercentPaidStudents }}</span>
+                  </td>
+                  <td class="text-center">
+                    <span class="count-badge amber">{{ row.provisionalFeePaidStudents }}</span>
+                  </td>
+                  <td>
+                    <div class="actions-cell">
+                      <button type="button" class="act-btn view" title="View User" (click)="onViewUser(row.userId)">View</button>
+                      <button type="button" class="act-btn edit" title="Edit User" (click)="onEditUser(row.userId)">Edit</button>
+                      <button type="button" class="act-btn delete" title="Delete User" (click)="onDeleteUser(row)">Delete</button>
+                      <button type="button" class="act-btn pay"
+                              *ngIf="row.unpaidAmount > 0"
+                              (click)="openPayUser(row)">
+                        Pay Amount
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 3. STUDENT WISE TABLE -->
+          <div class="table-responsive" *ngIf="!loading && !error && activeView === 'student'">
+            <table *ngIf="studentRows.length > 0; else emptyState">
+              <thead>
+                <tr>
+                  <th class="sortable" (click)="toggleSort('studentName')">
+                    Student Name <span class="sort-ind">{{ sortIcon('studentName') }}</span>
+                  </th>
+                  <th class="sortable" (click)="toggleSort('courseName')">
+                    Course <span class="sort-ind">{{ sortIcon('courseName') }}</span>
+                  </th>
+                  <th class="sortable" (click)="toggleSort('consultancyName')">
+                    Consultancy <span class="sort-ind">{{ sortIcon('consultancyName') }}</span>
+                  </th>
+                  <th class="sortable" (click)="toggleSort('admittedByName')">
+                    Admitted By User <span class="sort-ind">{{ sortIcon('admittedByName') }}</span>
+                  </th>
+                  <th class="sortable" (click)="toggleSort('commissionCalculatedBy')">
+                    Commission Calculated By <span class="sort-ind">{{ sortIcon('commissionCalculatedBy') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('commissionPercentage')">
+                    Commission % <span class="sort-ind">{{ sortIcon('commissionPercentage') }}</span>
+                  </th>
+                  <th class="sortable text-right" (click)="toggleSort('commissionAmount')">
+                    Commission Amount <span class="sort-ind">{{ sortIcon('commissionAmount') }}</span>
+                  </th>
+                  <th class="sortable text-right" (click)="toggleSort('courseFees')">
+                    Course Fees <span class="sort-ind">{{ sortIcon('courseFees') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('commissionStatus')">
+                    Commission Status <span class="sort-ind">{{ sortIcon('commissionStatus') }}</span>
+                  </th>
+                  <th class="sortable text-center" (click)="toggleSort('fiftyPercentFeesPaid')">
+                    50% Fees Paid <span class="sort-ind">{{ sortIcon('fiftyPercentFeesPaid') }}</span>
+                  </th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of studentRows">
+                  <td>
+                    <div class="primary-cell">{{ row.studentName }}</div>
+                    <small class="sub-cell">{{ row.enrollmentId }} · {{ row.session || 'N/A' }}</small>
+                  </td>
+                  <td>{{ row.courseName || 'N/A' }}</td>
+                  <td>{{ row.consultancyName || 'Direct / N/A' }}</td>
+                  <td>{{ row.admittedByName || 'Unassigned' }}</td>
+                  <td>
+                    <span class="calc-source-pill">{{ row.commissionCalculatedBy }}</span>
+                  </td>
+                  <td class="text-center">
+                    <span class="rate-pill" *ngIf="row.commissionPercentage != null; else naPct">{{ row.commissionPercentage }}%</span>
+                    <ng-template #naPct>-</ng-template>
+                  </td>
+                  <td class="text-right">
+                    <span class="amount-bold" [class.text-green]="statusTab === 'PAID'" [class.text-indigo]="statusTab !== 'PAID'">
+                      ₹{{ fmt(row.commissionAmount) }}
+                    </span>
+                    <small class="sub-cell block" *ngIf="row.paidCommissionAmount > 0 && row.unpaidCommissionAmount > 0">
+                      Paid ₹{{ fmt(row.paidCommissionAmount) }} · Due ₹{{ fmt(row.unpaidCommissionAmount) }}
+                    </small>
+                  </td>
+                  <td class="text-right">₹{{ fmt(row.courseFees) }}</td>
+                  <td class="text-center">
+                    <span class="status-pill" [ngClass]="(row.commissionStatus || '').toLowerCase()">
+                      {{ row.commissionStatus }}
+                    </span>
+                  </td>
+                  <td class="text-center">
+                    <span class="fee-pill" [class.yes]="row.fiftyPercentFeesPaid" [class.prov]="!row.fiftyPercentFeesPaid && row.totalFeesPaid > 0">
+                      {{ row.fiftyPercentFeesPaid ? 'Yes (50%+)' : (row.totalFeesPaid > 0 ? 'Provisional' : 'No') }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="actions-cell">
+                      <button type="button" class="act-btn view" (click)="onViewStudent(row.studentId)">View</button>
+                      <button type="button" class="act-btn edit" (click)="onEditStudent(row.studentId)">Edit</button>
+                      <button type="button" class="act-btn delete" (click)="onDeleteStudent(row)">Delete</button>
+                      <button type="button" class="act-btn pay"
+                              *ngIf="row.unpaidCommissionAmount > 0"
+                              (click)="openPayStudent(row)">
+                        Pay Amount
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ng-template #emptyState>
+            <div class="state-box empty-box">
+              <p>No {{ statusTab === 'ALL' ? '' : statusTab.toLowerCase() + ' ' }}commission records matched your filters.</p>
+              <button type="button" class="btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">Reset Filters</button>
+            </div>
+          </ng-template>
+
+          <!-- Pagination Footer -->
+          <div class="pagination-bar" *ngIf="!loading && !error && totalElements > 0">
+            <div class="page-info">
+              Showing page <strong>{{ currentPageOneBased }}</strong> of <strong>{{ totalPages }}</strong>
+              ({{ totalElements }} total records)
+            </div>
+            <div class="page-controls">
+              <button type="button" [disabled]="currentPageOneBased <= 1" (click)="goToPage(currentPageOneBased - 1)">Prev</button>
+              <button type="button"
+                      *ngFor="let p of visiblePages"
+                      [class.active]="p === currentPageOneBased"
+                      (click)="goToPage(p)">
+                {{ p }}
+              </button>
+              <button type="button" [disabled]="currentPageOneBased >= totalPages" (click)="goToPage(currentPageOneBased + 1)">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Commission Payment Modal -->
+<app-commission-pay-modal
+  [isOpen]="showPayModal"
+  [scope]="payScope"
+  [targetId]="payTargetId"
+  [sessionFilter]="sessionFilter"
+  [consultancyFilterId]="consultancyFilterId"
+  [courseFilterId]="courseFilterId"
+  (close)="closePayModal()"
+  (paid)="onPaymentCompleted()">
+</app-commission-pay-modal>
+
+<!-- Inline Edit Modals -->
+<app-add-consultancy-modal
+  *ngIf="showEditConsultancyModal"
+  [consultancyId]="editingConsultancyId"
+  (close)="showEditConsultancyModal = false; editingConsultancyId = null"
+  (success)="onInlineEditSaved()">
+</app-add-consultancy-modal>
+
+<app-add-user-modal
+  *ngIf="showEditUserModal"
+  [userToEdit]="editingUser"
+  [userId]="editingUser?.id || editingUser?.userId || null"
+  (close)="showEditUserModal = false; editingUser = null"
+  (success)="onInlineEditSaved()">
+</app-add-user-modal>
+
+<app-admission-form-modal
+  [isVisible]="showEditStudentModal"
+  [studentId]="editingStudentId"
+  (close)="showEditStudentModal = false; editingStudentId = null"
+  (saved)="onInlineEditSaved()">
+</app-admission-form-modal>
+
+<!-- Delete Confirmation Modal -->
+<app-confirmation-modal
+  *ngIf="showDeleteModal"
+  [title]="'Delete ' + deleteType"
+  [message]="'Are you sure you want to delete \'' + deleteTargetName + '\'?'"
+  (confirm)="confirmDelete()"
+  (cancel)="cancelDelete()">
+</app-confirmation-modal>

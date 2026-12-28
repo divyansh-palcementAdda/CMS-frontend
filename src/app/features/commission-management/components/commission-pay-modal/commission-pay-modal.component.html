@@ -1,0 +1,164 @@
+<div class="pay-backdrop" *ngIf="isOpen" (click)="onCancel()">
+  <div class="pay-modal" (click)="$event.stopPropagation()">
+    <div class="pay-header">
+      <div>
+        <span class="scope-badge">{{ scope }} COMMISSION PAYOUT</span>
+        <h3>Confirm Commission Payment</h3>
+      </div>
+      <button type="button" class="close-btn" (click)="onCancel()" [disabled]="submitting">✕</button>
+    </div>
+
+    <div *ngIf="loadingPreview" class="pay-loading">
+      <div class="spinner"></div>
+      <span>Loading payable commission summary...</span>
+    </div>
+
+    <div *ngIf="!loadingPreview && errorMsg && !preview" class="pay-error">
+      {{ errorMsg }}
+    </div>
+
+    <div *ngIf="!loadingPreview && preview" class="pay-body">
+      <!-- Context Card -->
+      <div class="context-grid">
+        <div class="ctx-item" *ngIf="preview.consultancyName">
+          <label>Consultancy</label>
+          <strong>{{ preview.consultancyName }}</strong>
+        </div>
+        <div class="ctx-item" *ngIf="preview.userName">
+          <label>{{ scope === 'USER' ? 'User' : 'Admitted By User' }}</label>
+          <strong>{{ preview.userName }}</strong>
+        </div>
+        <div class="ctx-item" *ngIf="preview.studentName">
+          <label>Student</label>
+          <strong>{{ preview.studentName }} ({{ preview.enrollmentId }})</strong>
+        </div>
+        <div class="ctx-item" *ngIf="preview.courseName">
+          <label>Course</label>
+          <strong>{{ preview.courseName }}</strong>
+        </div>
+        <div class="ctx-item" *ngIf="preview.session">
+          <label>Academic Session</label>
+          <strong>{{ preview.session }}</strong>
+        </div>
+        <div class="ctx-item" *ngIf="preview.commissionPercentage != null">
+          <label>Applicable Rate</label>
+          <strong>{{ preview.commissionPercentage }}%</strong>
+        </div>
+      </div>
+
+      <!-- Financial Breakdown -->
+      <div class="finance-strip">
+        <div class="fin-box">
+          <span>Total Eligible</span>
+          <strong>₹{{ fmt(preview.totalCommissionAmount) }}</strong>
+        </div>
+        <div class="fin-box">
+          <span>Already Paid</span>
+          <strong class="text-green">₹{{ fmt(preview.alreadyPaidAmount) }}</strong>
+        </div>
+        <div class="fin-box highlight">
+          <span>Outstanding Payable</span>
+          <strong>₹{{ fmt(preview.outstandingAmount) }}</strong>
+        </div>
+      </div>
+
+      <div class="eligible-note" *ngIf="preview.eligibleStudentCount > 0">
+        Covers <strong>{{ preview.eligibleStudentCount }}</strong> eligible unpaid student record(s).
+      </div>
+
+      <div *ngIf="errorMsg" class="pay-error inline-error">{{ errorMsg }}</div>
+
+      <div *ngIf="preview.outstandingAmount <= 0" class="pay-zero-msg">
+        No unpaid eligible commission balance remains for this selection.
+      </div>
+
+      <!-- Form -->
+      <div class="pay-form" *ngIf="preview.outstandingAmount > 0">
+        <div class="form-row">
+          <div class="form-field">
+            <label>Amount to Pay (₹) <span class="req">*</span></label>
+            <input type="number" [(ngModel)]="amountToPay" [max]="preview.outstandingAmount" min="0.01" step="0.01"
+                   placeholder="Enter payment amount" [disabled]="submitting" />
+            <small class="field-hint">Max ₹{{ fmt(preview.outstandingAmount) }}. Partial amounts settle records proportionally/FIFO.</small>
+          </div>
+
+          <div class="form-field">
+            <label>Payment Date <span class="req">*</span></label>
+            <input type="date" [(ngModel)]="paymentDate" [disabled]="submitting" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label>Payment Mode</label>
+            <select [(ngModel)]="paymentMode" [disabled]="submitting">
+              <option value="BANK_TRANSFER">Bank Transfer</option>
+              <option value="NEFT_RTGS">NEFT / RTGS</option>
+              <option value="UPI">UPI</option>
+              <option value="CHEQUE">Cheque</option>
+              <option value="CASH">Cash</option>
+              <option value="OTHER">Other</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Reference / UTR No.</label>
+            <input type="text" [(ngModel)]="paymentReference" maxlength="120"
+                   placeholder="Transaction reference" [disabled]="submitting" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label>Remarks</label>
+          <input type="text" [(ngModel)]="remarks" maxlength="500"
+                 placeholder="Optional note for audit trail" [disabled]="submitting" />
+        </div>
+      </div>
+
+      <!-- Student Breakdown Preview -->
+      <div class="breakdown-wrap" *ngIf="preview.studentBreakdown.length">
+        <div class="breakdown-title">Included Student Commissions ({{ preview.studentBreakdown.length }})</div>
+        <div class="breakdown-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Session</th>
+                <th>Rate</th>
+                <th>Total</th>
+                <th>Outstanding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of preview.studentBreakdown">
+                <td>{{ item.studentName }}</td>
+                <td>{{ item.session || '-' }}</td>
+                <td>{{ item.commissionPercentage }}%</td>
+                <td>₹{{ fmt(item.commissionAmount) }}</td>
+                <td class="text-amber">₹{{ fmt(item.outstandingAmount) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Payment History -->
+      <div class="history-wrap" *ngIf="preview.recentPayments.length">
+        <div class="breakdown-title">Recent Payments</div>
+        <div class="history-item" *ngFor="let h of preview.recentPayments">
+          <span>{{ h.paymentDate }} · {{ h.paymentMode || 'N/A' }} {{ h.paymentReference ? '(' + h.paymentReference + ')' : '' }}</span>
+          <strong>₹{{ fmt(h.totalAmount) }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="pay-footer">
+      <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="submitting">Cancel</button>
+      <button type="button" class="btn-confirm" *ngIf="preview && preview.outstandingAmount > 0"
+              (click)="submitPayment()" [disabled]="!canSubmit">
+        <span *ngIf="submitting" class="btn-spinner"></span>
+        {{ submitting ? 'Recording Payment...' : 'Confirm & Pay ₹' + fmt(amountToPay) }}
+      </button>
+    </div>
+  </div>
+</div>

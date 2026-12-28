@@ -1,4 +1,4 @@
-import { Component, Input, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CommissionData } from '../../../../core/models/dashboard.model';
@@ -32,17 +32,25 @@ import { CommissionData } from '../../../../core/models/dashboard.model';
               <div class="chip-value">₹{{ fmt(data.totalPayable) }}</div>
             </div>
           </div>
-          <div class="amount-chip">
+          <div class="amount-chip clickable-chip" role="button" tabindex="0"
+               title="View Paid Commission Details"
+               (click)="onCardClick('PAID')"
+               (keydown.enter)="onCardClick('PAID')"
+               (keydown.space)="onCardClick('PAID'); $event.preventDefault()">
             <div class="chip-icon">💰</div>
             <div>
-              <div class="chip-label">Paid Amount</div>
+              <div class="chip-label">Paid Amount <span class="chip-arrow">›</span></div>
               <div class="chip-value">₹{{ fmt(data.totalCollected) }}</div>
             </div>
           </div>
-          <div class="amount-chip">
+          <div class="amount-chip clickable-chip" role="button" tabindex="0"
+               title="View Unpaid Commission Details"
+               (click)="onCardClick('UNPAID')"
+               (keydown.enter)="onCardClick('UNPAID')"
+               (keydown.space)="onCardClick('UNPAID'); $event.preventDefault()">
             <div class="chip-icon">📋</div>
             <div>
-              <div class="chip-label">UnPaid Amount</div>
+              <div class="chip-label">UnPaid Amount <span class="chip-arrow">›</span></div>
               <div class="chip-value">₹{{ fmt(data.totalUnpaid) }}</div>
             </div>
           </div>
@@ -60,8 +68,13 @@ import { CommissionData } from '../../../../core/models/dashboard.model';
 })
 export class WelcomeBannerComponent {
   @Input() commissionData: CommissionData | null = null;
+  @Output() commissionCardClick = new EventEmitter<'PAID' | 'UNPAID'>();
 
   constructor(private auth: AuthService) { }
+
+  onCardClick(status: 'PAID' | 'UNPAID'): void {
+    this.commissionCardClick.emit(status);
+  }
 
   get data(): CommissionData | null {
     console.log(this.commissionData);

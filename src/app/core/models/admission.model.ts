@@ -47,6 +47,9 @@ export interface AdmissionStats {
   admSbs: number;
   duplicateForms: number;
   lateralEntry?: number;
+  upcomingSession?: string;
+  upcomingSessionApplications?: number;
+  upcomingSessionAdmissions?: number;
 }
 
 export interface AdmissionItem {
@@ -160,6 +163,30 @@ export interface AdmissionItem {
 
   isLateralEntry?: boolean;
   lateralEntryRemark?: string;
+
+  sourceNarration?: string;
+  sourceHistory?: StudentSourceHistoryItem[];
+}
+
+export interface StudentSourceHistoryItem {
+  id: number;
+  studentId: number;
+  previousSource?: string | null;
+  previousUserId?: number | null;
+  previousUserName?: string | null;
+  previousConsultancyId?: number | null;
+  previousConsultancyName?: string | null;
+  newSource: string;
+  newUserId?: number | null;
+  newUserName?: string | null;
+  newConsultancyId?: number | null;
+  newConsultancyName?: string | null;
+  sourceNarration: string;
+  mappingType: string;
+  changedByUserId?: number | null;
+  changedByUsername?: string | null;
+  changedByName?: string | null;
+  changedAt: string;
 }
 
 export interface StudentFee {

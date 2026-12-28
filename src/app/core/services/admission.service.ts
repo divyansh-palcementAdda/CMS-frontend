@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { AdmissionItem, AdmissionPageData } from '../models/admission.model';
+import { AdmissionItem, AdmissionPageData, StudentSourceHistoryItem } from '../models/admission.model';
 import { computeFeeStatus } from '../utils/fee-status.util';
 
 @Injectable({
@@ -384,5 +384,11 @@ export class AdmissionService {
 
   updateLateralEntry(studentId: number, request: { enabled: boolean; remark?: string }): Observable<any> {
     return this.http.put(`${this.apiUrl}/${studentId}/lateral-entry`, request);
+  }
+
+  getSourceHistory(studentId: number | string): Observable<StudentSourceHistoryItem[]> {
+    return this.http.get<any>(`${this.apiUrl}/${studentId}/source-history`).pipe(
+      map(response => response?.data || [])
+    );
   }
 }

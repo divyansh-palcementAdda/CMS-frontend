@@ -144,6 +144,30 @@
                             </div>
                         </div>
 
+                        <!-- Upcoming Session Applications Card - Visible ONLY in Applications Tab when count > 0 -->
+                        <div class="today-stat-card upcoming-app-card"
+                            *ngIf="filters.tab === 'applications' && (pageData.stats.upcomingSessionApplications || 0) > 0"
+                            [class.active]="isUpcomingSessionActive"
+                            (click)="onUpcomingSessionClick()"
+                            title="Filter applications for Session {{ upcomingSessionYear }}">
+                            <div class="today-card-glow"></div>
+                            <div class="today-card-content">
+                                <div class="today-icon-container">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                </div>
+                                <div class="today-card-details">
+                                    <span class="today-label">Upcoming Session Applications</span>
+                                    <span class="today-value">{{ pageData.stats.upcomingSessionApplications }}</span>
+                                    <span class="today-desc">Session {{ upcomingSessionYear }} · {{ isUpcomingSessionActive ? 'Active Filter (Click to clear)' : 'Click to view' }}</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Today's Confirmed Admissions Card -->
                         <div class="today-stat-card adm-today-card"
                             *ngIf="filters.tab === '' || filters.tab === 'Admission'">
@@ -158,6 +182,30 @@
                                     <span class="today-label">Today's Confirmed Admissions</span>
                                     <span class="today-value">{{ pageData.stats.todayConfirmedAdmissions || 0 }}</span>
                                     <span class="today-desc">Paid initial fees today</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upcoming Session Admissions Card - Visible ONLY in Admissions Tab when count > 0 -->
+                        <div class="today-stat-card upcoming-adm-card"
+                            *ngIf="filters.tab === 'Admission' && (pageData.stats.upcomingSessionAdmissions || 0) > 0"
+                            [class.active]="isUpcomingSessionActive"
+                            (click)="onUpcomingSessionClick()"
+                            title="Filter admissions for Session {{ upcomingSessionYear }}">
+                            <div class="today-card-glow"></div>
+                            <div class="today-card-content">
+                                <div class="today-icon-container">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                        <line x1="16" y1="2" x2="16" y2="6"></line>
+                                        <line x1="8" y1="2" x2="8" y2="6"></line>
+                                        <line x1="3" y1="10" x2="21" y2="10"></line>
+                                    </svg>
+                                </div>
+                                <div class="today-card-details">
+                                    <span class="today-label">Upcoming Session Admissions</span>
+                                    <span class="today-value">{{ pageData.stats.upcomingSessionAdmissions }}</span>
+                                    <span class="today-desc">Session {{ upcomingSessionYear }} · {{ isUpcomingSessionActive ? 'Active Filter (Click to clear)' : 'Click to view' }}</span>
                                 </div>
                             </div>
                         </div>
@@ -1854,6 +1902,18 @@
                                 <label>Counseled By</label>
                                 <input type="text" [(ngModel)]="mapFormData.counselorName"
                                     placeholder="Enter counselor name" />
+                            </div>
+
+                            <div class="map-form-group">
+                                <div class="map-label-row">
+                                    <label>Source Narration <span style="color: #EF4444;">*</span></label>
+                                    <span class="map-char-counter"
+                                        [class.over-limit]="(mapFormData.sourceNarration || '').length > 1000">
+                                        {{ (mapFormData.sourceNarration || '').length }} / 1000
+                                    </span>
+                                </div>
+                                <textarea [(ngModel)]="mapFormData.sourceNarration" rows="3" maxlength="1000"
+                                    placeholder="Enter why or how this student is mapped to the selected source..."></textarea>
                             </div>
                         </div>
 

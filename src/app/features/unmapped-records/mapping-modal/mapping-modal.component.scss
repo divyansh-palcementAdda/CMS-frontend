@@ -1102,6 +1102,57 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
     background: #fff;
   }
+
+  &.is-error {
+    border-color: #ef4444;
+    background-color: #fff1f2;
+  }
+}
+
+.mm-narration-highlight {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent, #4f46e5) 7%, #ffffff) 0%, #f5f7ff 100%);
+  border: 2px solid color-mix(in srgb, var(--accent, #4f46e5) 42%, #c7d2fe);
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--accent, #4f46e5) 28%, transparent);
+
+  .mm-stage__label {
+    color: var(--accent, #4338ca);
+  }
+}
+
+.mm-narration-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--accent, #4f46e5) 14%, transparent);
+  color: var(--accent, #4338ca);
+}
+
+.mm-textarea--highlight {
+  background: #ffffff;
+  border-width: 1.5px;
+  border-color: color-mix(in srgb, var(--accent, #4f46e5) 30%, #cbd5e1);
+}
+
+.mm-narration-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mm-char-counter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--mm-muted);
+  font-variant-numeric: tabular-nums;
+
+  &.is-over {
+    color: var(--mm-error);
+  }
 }
 
 // ─── Validation Feedback ──────────────────────────────────────────────────────
