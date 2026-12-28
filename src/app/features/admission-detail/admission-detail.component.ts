@@ -5,7 +5,7 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { TopbarComponent } from '../../shared/components/topbar/topbar.component';
 import { AdmissionService } from '../../core/services/admission.service';
-import { AdmissionItem } from '../../core/models/admission.model';
+import { AdmissionItem, StudentSourceHistoryItem } from '../../core/models/admission.model';
 import { FeePaymentModalComponent } from '../admission-management/components/fee-payment-modal/fee-payment-modal.component';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -50,6 +50,7 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
   // Refund State
   showRefundModal = false;
   refundHistory: any[] = [];
+  sourceHistory: StudentSourceHistoryItem[] = [];
 
   constructor(
     private route: ActivatedRoute,
@@ -76,7 +77,11 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
         next: (data) => {
           console.log(data);
           this.detail = data;
+          this.sourceHistory = data?.sourceHistory || [];
           this.loading = false;
+          if (!this.detail?.sourceHistory && this.detail?.id) {
+            this.loadSourceHistory();
+          }
           if (this.detail?.isCancelled) {
             this.loadRefundHistory();
           }
@@ -369,6 +374,42 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
         },
         error: (err) => console.error('Error loading refund history', err)
       });
+  }
+
+  loadSourceHistory() {
+    if (!this.detail?.id) return;
+    this.admissionService.getSourceHistory(this.detail.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (history) => {
+          this.sourceHistory = history || [];
+        },
+        error: (err) => console.error('Error loading source history', err)
+      });
+  }
+
+  formatSourceAssignment(source?: string | null, consultancyName?: string | null, userName?: string | null): string {
+    if (!source || source === 'UNMAPPED') return 'Unmapped';
+    if (source === 'CONSULTANCY') {
+      if (consultancyName && userName) return `${consultancyName} (${userName})`;
+      return consultancyName || userName || 'Consultancy';
+    }
+    if (source === 'USER') {
+      return userName || 'Direct / User';
+    }
+    return source;
+  }
+
+  formatMappingTypeLabel(mappingType?: string): string {
+    switch (mappingType) {
+      case 'INITIAL_MAPPING': return 'Initial Mapping';
+      case 'INITIAL_ADMISSION': return 'Initial Admission';
+      case 'SOURCE_CHANGED': return 'Source Changed';
+      case 'USER_REASSIGNED': return 'User Reassigned';
+      case 'CONSULTANCY_REASSIGNED': return 'Consultancy Changed';
+      case 'BULK_REMAPPED': return 'Bulk Remapped';
+      default: return mappingType || 'Updated';
+    }
   }
 
   ngOnDestroy() {

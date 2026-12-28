@@ -183,6 +183,30 @@
   background: rgba(255, 255, 255, 0.25);
 }
 
+.clickable-chip {
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  outline: none;
+}
+
+.clickable-chip:hover {
+  background: rgba(255, 255, 255, 0.32);
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14);
+}
+
+.clickable-chip:focus-visible {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.6);
+}
+
+.chip-arrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  margin-left: 2px;
+  opacity: 0.9;
+}
+
 /* Icon */
 .chip-icon {
   width: 28px;

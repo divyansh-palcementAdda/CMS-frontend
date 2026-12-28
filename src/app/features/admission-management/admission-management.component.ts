@@ -312,12 +312,14 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
     admittedByUserId: number | null;
     leadSourceId: string | number | null;
     counselorName: string;
+    sourceNarration: string;
   } = {
     admissionSource: 'USER',
     consultancyId: null,
     admittedByUserId: null,
     leadSourceId: null,
-    counselorName: ''
+    counselorName: '',
+    sourceNarration: ''
   };
 
   enrollmentUpdateService = {
@@ -655,6 +657,15 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
       statFilter: null,
       courseId: null,
       session: null,
+      sessions: null,
+      admissionTypes: null,
+      leadSources: null,
+      userIds: null,
+      consultancyIds: null,
+      courseIds: null,
+      courseTypes: null,
+      states: null,
+      cities: null,
       commissionStatus: null,
       fiftyPercentFeesPaid: null,
       startDate: null,
@@ -681,6 +692,15 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
         statFilter: savedState.filters.statFilter || null,
         courseId: savedState.filters.courseId || null,
         session: savedState.filters.session || null,
+        sessions: savedState.filters.sessions?.length ? savedState.filters.sessions.join(',') : null,
+        admissionTypes: savedState.filters.admissionTypes?.length ? savedState.filters.admissionTypes.join(',') : null,
+        leadSources: savedState.filters.leadSources?.length ? savedState.filters.leadSources.join(',') : null,
+        userIds: savedState.filters.userIds?.length ? savedState.filters.userIds.join(',') : null,
+        consultancyIds: savedState.filters.consultancyIds?.length ? savedState.filters.consultancyIds.join(',') : null,
+        courseIds: savedState.filters.courseIds?.length ? savedState.filters.courseIds.join(',') : null,
+        courseTypes: savedState.filters.courseTypes?.length ? savedState.filters.courseTypes.join(',') : null,
+        states: savedState.filters.states?.length ? savedState.filters.states.join(',') : null,
+        cities: savedState.filters.cities?.length ? savedState.filters.cities.join(',') : null,
         commissionStatus: savedState.filters.commissionStatus || null,
         fiftyPercentFeesPaid: savedState.filters.fiftyPercentFeesPaid !== null ? savedState.filters.fiftyPercentFeesPaid.toString() : null,
         startDate: savedState.filters.startDate || null,
@@ -692,7 +712,8 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
         userId: savedState.filters.userId || null,
         duplicateOnly: savedState.filters.duplicateOnly !== null ? savedState.filters.duplicateOnly.toString() : null,
         excludeDuplicate: savedState.filters.excludeDuplicate !== null ? savedState.filters.excludeDuplicate.toString() : null,
-        includeDuplicate: savedState.filters.includeDuplicate !== null ? savedState.filters.includeDuplicate.toString() : null
+        includeDuplicate: savedState.filters.includeDuplicate !== null ? savedState.filters.includeDuplicate.toString() : null,
+        isLateralEntry: savedState.filters.isLateralEntry !== null ? savedState.filters.isLateralEntry.toString() : null
       });
       this.searchTerm = savedState.searchTerm || '';
       this.currentPage = savedState.currentPage || 1;
@@ -743,7 +764,53 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
     const newFilter = this.filters.statFilter === filter ? '' : filter;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { statFilter: newFilter || null },
+      queryParams: { statFilter: newFilter || null, page: 1 },
+      queryParamsHandling: 'merge'
+    });
+  }
+
+  get upcomingSessionYear(): string {
+    return this.pageData?.stats?.upcomingSession || String(new Date().getFullYear() + 1);
+  }
+
+  get isUpcomingSessionActive(): boolean {
+    const upcoming = this.upcomingSessionYear.trim().toLowerCase();
+    if (this.filters.session && this.filters.session.trim().toLowerCase() === upcoming) {
+      return true;
+    }
+    return !!(
+      this.filters.sessions &&
+      this.filters.sessions.length === 1 &&
+      this.filters.sessions[0].trim().toLowerCase() === upcoming
+    );
+  }
+
+  onUpcomingSessionClick(): void {
+    const upcoming = this.upcomingSessionYear;
+    if (this.isUpcomingSessionActive) {
+      this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {
+          session: null,
+          sessions: null,
+          page: 1
+        },
+        queryParamsHandling: 'merge'
+      });
+      return;
+    }
+
+    if (upcoming && !this.sessions.includes(upcoming)) {
+      this.sessions = [...this.sessions, upcoming];
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        session: null,
+        sessions: upcoming,
+        page: 1
+      },
       queryParamsHandling: 'merge'
     });
   }
@@ -1255,6 +1322,12 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
   /** Human-readable description of all active filters for the header badge */
   get activeFilterSummary(): string {
     const parts: string[] = [];
+    if (this.filters.sessions && this.filters.sessions.length > 0) {
+      parts.push(`Session: ${this.filters.sessions.join(', ')}`);
+    } else if (this.filters.session) {
+      parts.push(`Session: ${this.filters.session}`);
+    }
+    if (this.filters.statFilter) parts.push(this.filters.statFilter.replace(/_/g, ' '));
     if (this.filters.source === 'USER') parts.push('Direct');
     if (this.filters.source === 'CONSULTANCY') parts.push('Via Consultancy');
     if (this.filters.isScholar === 'true') parts.push('Scholar');
@@ -1265,6 +1338,7 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
   get hasActiveFilters(): boolean {
     return !!(
       this.searchTerm ||
+      this.filters.statFilter ||
       this.filters.source ||
       this.filters.isScholar ||
       this.filters.statusFilter ||
@@ -1954,7 +2028,8 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
       consultancyId: item.consultancyId || null,
       admittedByUserId: item.admittedByUserId || null,
       leadSourceId: item.leadSource?.id ?? null,
-      counselorName: item.counselorName || ''
+      counselorName: item.counselorName || '',
+      sourceNarration: ''
     };
     this.showMapModal = true;
   }
@@ -1985,6 +2060,16 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const trimmedNarration = (this.mapFormData.sourceNarration || '').trim();
+    if (!trimmedNarration) {
+      this.notificationService.warning('Validation', 'Please enter a Source Narration explaining this mapping.');
+      return;
+    }
+    if (trimmedNarration.length > 1000) {
+      this.notificationService.warning('Validation', 'Source Narration cannot exceed 1000 characters.');
+      return;
+    }
+
     this.isMappingSaving = true;
     const payload: any = {
       admissionSource: this.mapFormData.admissionSource,
@@ -1992,7 +2077,8 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
       consultancyId:
         this.mapFormData.admissionSource === 'CONSULTANCY' && this.mapFormData.consultancyId
           ? Number(this.mapFormData.consultancyId)
-          : null
+          : null,
+      sourceNarration: trimmedNarration
     };
 
     if (this.mapFormData.leadSourceId) {

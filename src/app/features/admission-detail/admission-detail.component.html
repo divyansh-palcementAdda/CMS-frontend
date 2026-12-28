@@ -407,6 +407,12 @@
                   </div>
                 </div>
               </div>
+              <div class="activity-row mt-15" *ngIf="detail.sourceNarration">
+                <div class="info-group">
+                  <label>Current Source Narration</label>
+                  <p class="narration-preview">{{ detail.sourceNarration }}</p>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -647,6 +653,68 @@
                 <td><span class="remarks-pill" style="background: #fffbeb; color: #b45309;">{{ refund.reason }}</span>
                 </td>
                 <td>{{ refund.refundedBy }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Source Mapping History (Append-Only Audit Trail) -->
+      <section class="fee-history-section source-history-section" id="sourceHistorySection">
+        <div class="source-history-header">
+          <div class="source-history-title-wrap">
+            <div class="source-history-icon">
+              <span class="material-symbols-outlined">history</span>
+            </div>
+            <div>
+              <h3>Source Mapping History</h3>
+              <p class="source-history-subtitle">Complete chronological audit trail of student source assignments and narrations (newest first)</p>
+            </div>
+          </div>
+          <span class="source-history-count" *ngIf="sourceHistory.length > 0">
+            {{ sourceHistory.length }} {{ sourceHistory.length === 1 ? 'record' : 'records' }}
+          </span>
+        </div>
+
+        <div class="history-table-container">
+          <table class="history-table source-history-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Change Type</th>
+                <th>Previous Source</th>
+                <th>New Source</th>
+                <th>Assigned Flow</th>
+                <th>Source Narration</th>
+                <th>Changed By</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let entry of sourceHistory">
+                <td class="nowrap-cell">{{ entry.changedAt | date: 'dd MMM yyyy, hh:mm a' }}</td>
+                <td>
+                  <span class="mapping-type-pill">{{ formatMappingTypeLabel(entry.mappingType) }}</span>
+                </td>
+                <td>
+                  <span class="source-pill prev">{{ entry.previousSource || 'N/A' }}</span>
+                </td>
+                <td>
+                  <span class="source-pill next">{{ entry.newSource }}</span>
+                </td>
+                <td>
+                  <div class="assignment-flow">
+                    <span class="flow-prev">{{ formatSourceAssignment(entry.previousSource, entry.previousConsultancyName, entry.previousUserName) }}</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-next">{{ formatSourceAssignment(entry.newSource, entry.newConsultancyName, entry.newUserName) }}</span>
+                  </div>
+                </td>
+                <td class="narration-cell">{{ entry.sourceNarration }}</td>
+                <td class="nowrap-cell">{{ entry.changedByName || entry.changedByUsername || 'System' }}</td>
+              </tr>
+              <tr *ngIf="sourceHistory.length === 0">
+                <td colspan="7" class="source-empty-state">
+                  No source mapping history recorded yet for this student.
+                </td>
               </tr>
             </tbody>
           </table>

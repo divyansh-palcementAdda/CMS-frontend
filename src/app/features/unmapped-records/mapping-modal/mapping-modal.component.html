@@ -321,8 +321,36 @@
       </div>
       }
 
-      <!-- Stage 6: Scholar / Discount (after rep selected) -->
+      <!-- Stage 6: Source Narration (Highlighted & Required above Admission Options) -->
       @if (mappingForm.get('admittedByUserId')?.value) {
+      <div class="mm-stage mm-narration-highlight animate-in">
+        <div class="mm-narration-header">
+          <p class="mm-stage__label">
+            <span class="material-symbols-outlined">edit_note</span>
+            <span>Source Narration</span>
+            <span class="mm-req">*</span>
+            <span class="mm-narration-badge">Required Audit Note</span>
+          </p>
+          <span class="mm-char-counter" [class.is-over]="sourceNarrationLength > 1000">
+            {{ sourceNarrationLength }} / 1000
+          </span>
+        </div>
+        <textarea
+          formControlName="sourceNarration"
+          class="mm-textarea mm-textarea--highlight"
+          [class.is-error]="sourceNarrationError"
+          rows="3"
+          maxlength="1000"
+          placeholder="Explain why or how this student is mapped to the selected source (e.g., referred via partner rep, direct counseling walk-in)..."></textarea>
+        @if (sourceNarrationError) {
+        <p class="mm-field-error">
+          <span class="material-symbols-outlined">error</span>
+          {{ sourceNarrationError }}
+        </p>
+        }
+      </div>
+
+      <!-- Stage 7: Scholar / Discount (after rep selected) -->
       <div class="mm-stage animate-in">
         <p class="mm-stage__label">
           <span class="material-symbols-outlined">tune</span>

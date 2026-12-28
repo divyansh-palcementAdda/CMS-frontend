@@ -539,6 +539,147 @@ input:checked + .slider:before { transform: translateX(14px); }
   }
 }
 
+.narration-preview {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin-top: 4px;
+}
+
+.source-history-section {
+  margin-top: 32px;
+  border-top: 2px dashed #f1f5f9;
+  padding-top: 28px;
+}
+
+.source-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.source-history-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+
+  .source-history-subtitle {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+}
+
+.source-history-icon {
+  background: #eef2ff;
+  color: #4f46e5;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.source-history-count {
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.source-history-table {
+  .nowrap-cell {
+    white-space: nowrap;
+  }
+
+  .mapping-type-pill {
+    display: inline-block;
+    background: #eef2ff;
+    color: #4338ca;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .source-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+
+    &.prev {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    &.next {
+      background: #ecfdf5;
+      color: #047857;
+    }
+  }
+
+  .assignment-flow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 13px;
+
+    .flow-prev {
+      color: #64748b;
+    }
+
+    .flow-arrow {
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .flow-next {
+      color: #1e293b;
+      font-weight: 600;
+    }
+  }
+
+  .narration-cell {
+    min-width: 240px;
+    max-width: 420px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    line-height: 1.5;
+    color: #1e293b;
+  }
+
+  .source-empty-state {
+    text-align: center;
+    padding: 28px 20px;
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
 /* Helpers */
 .mt-10 { margin-top: 10px; }
 .mt-15 { margin-top: 15px; }

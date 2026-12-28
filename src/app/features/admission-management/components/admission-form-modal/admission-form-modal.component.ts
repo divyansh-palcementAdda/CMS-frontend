@@ -42,6 +42,12 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
   isUploading = false;
   isSameAsMobile = false;
 
+  private originalSourceSnapshot: {
+    admissionSource: string;
+    consultancyId: number | null;
+    admittedByUserId: number | null;
+  } | null = null;
+
   // Dropdown Data
   allConsultancies: any[] = [];
   filteredConsultancies: any[] = [];
@@ -293,6 +299,7 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
       isScholar: [false],
       scholarshipDetails: [''],
       counselorName: [''],
+      sourceNarration: ['', Validators.maxLength(1000)],
       isDuplicateForm: [false],
       duplicateRemarks: ['']
     });
@@ -359,8 +366,15 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
           customCasteVal = data.casteCategory;
         }
 
+        this.originalSourceSnapshot = {
+          admissionSource: data.admissionSource || '',
+          consultancyId: data.consultancyId ? Number(data.consultancyId) : null,
+          admittedByUserId: data.admittedByUserId ? Number(data.admittedByUserId) : null
+        };
+
         this.admissionForm.patchValue({
           ...data,
+          sourceNarration: '',
           board: boardVal || '',
           customBoard: customBoardVal,
           casteCategory: casteVal || '',
@@ -462,10 +476,49 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
     this.admissionService.downloadTemplate();
   }
 
+  hasSourceAssignmentChanged(): boolean {
+    if (!this.isEditMode || !this.originalSourceSnapshot) {
+      return false;
+    }
+    const currSource = this.admissionForm.get('admissionSource')?.value || '';
+    const currCon = this.admissionForm.get('consultancyId')?.value;
+    const currUser = this.admissionForm.get('admittedByUserId')?.value;
+    const normalizedCon = currSource === 'CONSULTANCY' && currCon ? Number(currCon) : null;
+    const normalizedUser = currSource !== 'UNMAPPED' && currUser ? Number(currUser) : null;
+
+    return currSource !== this.originalSourceSnapshot.admissionSource
+      || normalizedCon !== this.originalSourceSnapshot.consultancyId
+      || normalizedUser !== this.originalSourceSnapshot.admittedByUserId;
+  }
+
+  get shouldShowSourceNarration(): boolean {
+    if (this.isEditMode) {
+      return this.hasSourceAssignmentChanged();
+    }
+    return this.admissionForm.get('admissionSource')?.value !== 'UNMAPPED';
+  }
+
+  get sourceNarrationLength(): number {
+    return (this.admissionForm.get('sourceNarration')?.value || '').length;
+  }
+
   onSubmit(): void {
     if (this.admissionForm.invalid) {
       this.admissionForm.markAllAsTouched();
       this.toastr.warning('Please check all required fields', 'Form Invalid');
+      return;
+    }
+
+    const rawNarration: string = (this.admissionForm.get('sourceNarration')?.value || '').trim();
+    if (rawNarration.length > 1000) {
+      this.currentStep = 2;
+      this.toastr.warning('Source narration cannot exceed 1000 characters.', 'Validation Error');
+      return;
+    }
+    if (this.isEditMode && this.hasSourceAssignmentChanged() && !rawNarration) {
+      this.currentStep = 2;
+      this.admissionForm.get('sourceNarration')?.markAsTouched();
+      this.toastr.warning('Please provide a Source Narration explaining why the source/assignment changed.', 'Source Narration Required');
       return;
     }
 
@@ -477,6 +530,11 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
     if (data.discountType === '') data.discountType = null;
     if (data.admittedByUserId === '') data.admittedByUserId = null;
     if (data.consultancyId === '') data.consultancyId = null;
+    if (rawNarration) {
+      data.sourceNarration = rawNarration;
+    } else {
+      delete data.sourceNarration;
+    }
 
     if (data.board === 'Other') {
       data.board = data.customBoard;
@@ -532,6 +590,7 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
     this.selectedFile = null;
     this.bulkResponse = null;
     this.isSameAsMobile = false;
+    this.originalSourceSnapshot = null;
   }
 
   isFieldInvalid(fieldName: string): boolean {

@@ -41,7 +41,9 @@
           <!-- TOP SECTION: Panels alongside Recent Activity -->
           <div class="top-section-grid">
             <div class="top-left-panels">
-              <app-welcome-banner [commissionData]="commissionData()"></app-welcome-banner>
+              <app-welcome-banner
+                [commissionData]="commissionData()"
+                (commissionCardClick)="openCommissionSelector($event)"></app-welcome-banner>
               <app-stats-cards [stats]="stats()"></app-stats-cards>
               <app-management-panel [stats]="stats()"></app-management-panel>
               <app-admission-panel [stats]="stats()"></app-admission-panel>
@@ -84,6 +86,51 @@
           (confirm)="confirmDelete()"
           (cancel)="cancelDelete()">
         </app-confirmation-modal>
+
+        <!-- Commission View Selector Modal -->
+        <div class="commission-modal-backdrop" *ngIf="showCommissionViewModal" (click)="closeCommissionSelector()">
+          <div class="commission-modal-card" (click)="$event.stopPropagation()">
+            <div class="cm-header">
+              <div>
+                <span class="cm-status-pill" [class.paid]="selectedCommissionStatus === 'PAID'" [class.unpaid]="selectedCommissionStatus === 'UNPAID'">
+                  {{ selectedCommissionStatus === 'PAID' ? 'Paid Commissions' : 'Unpaid Commissions' }}
+                </span>
+                <h3>How would you like to view the commission details?</h3>
+                <p>Select a breakdown view to inspect, filter, and manage {{ selectedCommissionStatus.toLowerCase() }} commission records.</p>
+              </div>
+              <button type="button" class="cm-close-btn" (click)="closeCommissionSelector()" aria-label="Close modal">✕</button>
+            </div>
+
+            <div class="cm-options-grid">
+              <button type="button" class="cm-option-card" (click)="navigateToCommissionView('consultancy')">
+                <div class="cm-option-icon consultancy">🏢</div>
+                <div class="cm-option-body">
+                  <strong>Consultancy Wise</strong>
+                  <span>Grouped by consultancy, firm, session commission rate &amp; representatives</span>
+                </div>
+                <span class="cm-option-go">→</span>
+              </button>
+
+              <button type="button" class="cm-option-card" (click)="navigateToCommissionView('user')">
+                <div class="cm-option-icon user">👤</div>
+                <div class="cm-option-body">
+                  <strong>User Wise</strong>
+                  <span>Grouped by assigned representative &amp; admitted-by user totals</span>
+                </div>
+                <span class="cm-option-go">→</span>
+              </button>
+
+              <button type="button" class="cm-option-card" (click)="navigateToCommissionView('student')">
+                <div class="cm-option-icon student">🎓</div>
+                <div class="cm-option-body">
+                  <strong>Student Wise</strong>
+                  <span>Detailed student admission fees, session commission % &amp; payout status</span>
+                </div>
+                <span class="cm-option-go">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </ng-container>
     </main>
   </div>

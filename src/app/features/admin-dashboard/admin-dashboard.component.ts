@@ -57,6 +57,10 @@ export class AdminDashboardComponent implements OnInit {
   deleteType: 'Consultancy' | 'Admission' = 'Consultancy';
   itemToDelete: any = null;
 
+  // Commission View Selector Modal
+  showCommissionViewModal = false;
+  selectedCommissionStatus: 'PAID' | 'UNPAID' = 'UNPAID';
+
   private dashboardService = inject(DashboardService);
   private consultancyService = inject(ConsultancyService);
   private admissionService = inject(AdmissionService);
@@ -81,6 +85,25 @@ export class AdminDashboardComponent implements OnInit {
       error: (err) => {
         this.error.set(err.message || 'Failed to load dashboard');
         this.loading.set(false);
+      }
+    });
+  }
+
+  openCommissionSelector(status: 'PAID' | 'UNPAID') {
+    this.selectedCommissionStatus = status;
+    this.showCommissionViewModal = true;
+  }
+
+  closeCommissionSelector() {
+    this.showCommissionViewModal = false;
+  }
+
+  navigateToCommissionView(view: 'consultancy' | 'user' | 'student') {
+    this.showCommissionViewModal = false;
+    this.router.navigate(['/commissions'], {
+      queryParams: {
+        view,
+        status: this.selectedCommissionStatus
       }
     });
   }

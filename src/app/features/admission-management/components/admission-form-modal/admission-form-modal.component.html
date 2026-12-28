@@ -418,6 +418,25 @@
               </div>
             </div>
 
+            <div class="input-group full-width" *ngIf="shouldShowSourceNarration">
+              <div class="label-with-counter" style="display:flex;justify-content:space-between;align-items:center;">
+                <label>Source Narration <span class="required" *ngIf="hasSourceAssignmentChanged()">*</span></label>
+                <span style="font-size:12px;font-weight:600;"
+                  [style.color]="sourceNarrationLength > 1000 ? '#ef4444' : '#64748b'">
+                  {{ sourceNarrationLength }} / 1000
+                </span>
+              </div>
+              <div class="input-wrapper" [class.error-border]="backendErrors['sourceNarration'] || isFieldInvalid('sourceNarration')">
+                <i class="fa-solid fa-file-lines"></i>
+                <textarea formControlName="sourceNarration" maxlength="1000" rows="3"
+                  placeholder="Enter why or how this student was mapped or reassigned to this source..."></textarea>
+              </div>
+              <div class="error-msg" [class.show]="backendErrors['sourceNarration'] || (hasSourceAssignmentChanged() && admissionForm.get('sourceNarration')?.touched && !(admissionForm.get('sourceNarration')?.value || '').trim())">
+                <span *ngIf="backendErrors['sourceNarration']">{{ backendErrors['sourceNarration'] }}</span>
+                <span *ngIf="!backendErrors['sourceNarration']">Source narration is required when changing admission source or assignment.</span>
+              </div>
+            </div>
+
             <div class="input-group">
               <label>Scholar Student?</label>
               <div class="checkbox-group">
