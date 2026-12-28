@@ -12,6 +12,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
 import { BulkUploadModalComponent } from '../../shared/components/bulk-upload-modal/bulk-upload-modal.component';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 
 @Component({
   selector: 'app-course-type-management',
@@ -44,6 +45,7 @@ export class CourseTypeManagementComponent implements OnInit, OnDestroy {
   constructor(
     public courseTypeService: CourseTypeService,
     private courseService: CourseService,
+    private excelExportService: ExcelExportService,
     private router: Router,
     private fb: FormBuilder
   ) {
@@ -211,6 +213,30 @@ export class CourseTypeManagementComponent implements OnInit, OnDestroy {
 
   onSearchChange() {
     this.currentPage = 1;
+  }
+
+  exportToExcel(): void {
+    const rows = this.filteredCourseTypes.map((item, idx) => ({
+      ...item,
+      sNo: idx + 1
+    }));
+
+    const columns: ExcelColumn<CourseTypeItem>[] = [
+      { header: 'S.No', key: 'sNo', width: 8 },
+      { header: 'Type Name', key: 'name', width: 28 },
+      { header: 'Code', key: 'code', width: 16 },
+      { header: 'Students', key: 'students', width: 14 },
+      { header: 'Status', key: 'status', width: 14 },
+      { header: 'Courses', key: 'courses', width: 14 }
+    ];
+
+    const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    this.excelExportService.exportToExcel({
+      sheetName: 'Course Types',
+      fileName: `Course_Types_Export_${dateStr}`,
+      columns,
+      data: rows
+    });
   }
 
   ngOnDestroy() {

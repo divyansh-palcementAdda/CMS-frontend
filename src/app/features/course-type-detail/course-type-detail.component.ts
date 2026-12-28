@@ -11,6 +11,7 @@ import { CoursePageData, CourseItem } from '../../core/models/course.model';
 import { Subject, forkJoin } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmationModalComponent } from '../../shared/components/confirmation-modal/confirmation-modal.component';
+import { ExcelExportService, ExcelColumn } from '../../core/services/excel-export.service';
 
 @Component({
   selector: 'app-course-type-detail',
@@ -38,7 +39,8 @@ export class CourseTypeDetailComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private courseTypeService: CourseTypeService,
-    private courseService: CourseService
+    private courseService: CourseService,
+    private excelExportService: ExcelExportService
   ) {}
 
   ngOnInit() {
@@ -168,6 +170,32 @@ export class CourseTypeDetailComponent implements OnInit, OnDestroy {
 
   onSearchChange() {
     this.currentPage = 1;
+  }
+
+  exportToExcel(): void {
+    const rows = this.filteredCourses.map((item, idx) => ({
+      ...item,
+      sNo: idx + 1
+    }));
+
+    const columns: ExcelColumn<CourseItem>[] = [
+      { header: 'S.No', key: 'sNo', width: 8 },
+      { header: 'Course Name', key: 'name', width: 30 },
+      { header: 'Course Type', key: 'courseType', width: 18 },
+      { header: 'Duration', key: 'duration', width: 16 },
+      { header: 'Students', key: 'students', width: 12 },
+      { header: 'Status', key: 'status', width: 14 },
+      { header: 'Institution', key: 'institutionsText', width: 28, transform: (v) => v || '—' }
+    ];
+
+    const typeName = (this.typeDetail?.name || 'CourseType').replace(/[^a-zA-Z0-9]+/g, '_');
+    const dateStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+    this.excelExportService.exportToExcel({
+      sheetName: 'Courses',
+      fileName: `${typeName}_Courses_Export_${dateStr}`,
+      columns,
+      data: rows
+    });
   }
 
   ngOnDestroy() {
