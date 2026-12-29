@@ -314,7 +314,7 @@ export class MappingModalComponent implements OnInit {
 
     forkJoin({
       courses: this.courseService.getAllCourses(),
-      institutions: this.institutionService.getInstitutionsData()
+      institutions: this.institutionService.getInstitutionsData(false)
     }).pipe(
       switchMap(({ courses, institutions }) => {
         this.courses = courses ?? [];

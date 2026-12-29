@@ -13,10 +13,12 @@ export class InstitutionService {
 
   constructor(private http: HttpClient) { }
 
-  getInstitutionsData(): Observable<InstitutionPageData> {
+  getInstitutionsData(includeCoursesCount: boolean = true): Observable<InstitutionPageData> {
     return forkJoin({
       institutionsRes: this.http.get<any>(this.apiUrl).pipe(catchError(() => of(null))),
-      coursesRes: this.http.get<any>(`${environment.apiUrl}/courses`).pipe(catchError(() => of(null)))
+      coursesRes: includeCoursesCount
+        ? this.http.get<any>(`${environment.apiUrl}/courses`).pipe(catchError(() => of(null)))
+        : of([])
     }).pipe(
       map(({ institutionsRes: response, coursesRes }) => {
         const institutionsData = Array.isArray(response) ? response : (response?.data || response?.content || (response ? [response] : []));

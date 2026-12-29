@@ -241,6 +241,17 @@
               <div class="error-msg" [class.show]="backendErrors['schoolOrCollegeName']">{{ backendErrors['schoolOrCollegeName'] }}</div>
             </div>
 
+            <div class="input-group">
+              <label>Passing Year</label>
+              <div class="input-wrapper" [class.error-border]="backendErrors['passingYear'] || isFieldInvalid('passingYear')">
+                <i class="fa-solid fa-calendar"></i>
+                <input type="text" formControlName="passingYear" maxlength="4" placeholder="e.g. 2025">
+              </div>
+              <div class="error-msg" [class.show]="backendErrors['passingYear'] || isFieldInvalid('passingYear')">
+                {{ backendErrors['passingYear'] || 'Enter valid 4-digit year (e.g. 2025)' }}
+              </div>
+            </div>
+
             <!-- Category Details Section -->
             <div class="form-section-header full-width">
               <h3>Category Details</h3>

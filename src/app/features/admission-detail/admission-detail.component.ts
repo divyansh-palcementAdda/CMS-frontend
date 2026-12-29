@@ -5,7 +5,8 @@ import { RouterModule, ActivatedRoute, Router } from '@angular/router';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
 import { TopbarComponent } from '../../shared/components/topbar/topbar.component';
 import { AdmissionService } from '../../core/services/admission.service';
-import { AdmissionItem, StudentSourceHistoryItem } from '../../core/models/admission.model';
+import { FmsRegistrationService } from '../../core/services/fms-registration.service';
+import { AdmissionItem, FmsStudentSyncDetail, StudentSourceHistoryItem } from '../../core/models/admission.model';
 import { FeePaymentModalComponent } from '../admission-management/components/fee-payment-modal/fee-payment-modal.component';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -52,10 +53,16 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
   refundHistory: any[] = [];
   sourceHistory: StudentSourceHistoryItem[] = [];
 
+  // FMS Registration Sync State
+  fmsSyncDetail: FmsStudentSyncDetail | null = null;
+  isPushingFms = false;
+  loadingFmsDetail = false;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private admissionService: AdmissionService,
+    private fmsRegistrationService: FmsRegistrationService,
     private notificationService: NotificationService
   ) { }
 
@@ -81,6 +88,9 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
           this.loading = false;
           if (!this.detail?.sourceHistory && this.detail?.id) {
             this.loadSourceHistory();
+          }
+          if (this.detail?.id) {
+            this.loadFmsSyncDetail();
           }
           if (this.detail?.isCancelled) {
             this.loadRefundHistory();
@@ -386,6 +396,95 @@ export class AdmissionDetailComponent implements OnInit, OnDestroy {
         },
         error: (err) => console.error('Error loading source history', err)
       });
+  }
+
+  loadFmsSyncDetail() {
+    if (!this.detail?.id) return;
+    this.loadingFmsDetail = true;
+    this.fmsRegistrationService.getStudentSyncDetail(this.detail.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.fmsSyncDetail = res;
+          this.loadingFmsDetail = false;
+        },
+        error: (err) => {
+          console.error('Error loading FMS sync detail', err);
+          this.loadingFmsDetail = false;
+        }
+      });
+  }
+
+  get canPushToFms(): boolean {
+    if (!this.detail?.id) return false;
+    if (this.isPushingFms || this.fmsSyncDetail?.syncStatus === 'IN_PROGRESS') return false;
+    if (this.fmsSyncDetail) {
+      return this.fmsSyncDetail.eligible;
+    }
+    return !!this.detail.admissionSource && this.detail.admissionSource !== 'UNMAPPED' && !this.detail.isCancelled;
+  }
+
+  get fmsPushButtonLabel(): string {
+    if (this.isPushingFms) return 'Pushing to FMS...';
+    const status = this.fmsSyncDetail?.syncStatus || this.detail?.fmsSyncStatus;
+    if (status === 'FAILED') return 'Retry FMS Sync';
+    if (status === 'SUCCESS') return 'Resync with FMS';
+    return 'Push to FMS';
+  }
+
+  pushToFms() {
+    if (!this.detail?.id || this.isPushingFms) return;
+    if (this.fmsSyncDetail && !this.fmsSyncDetail.eligible) {
+      this.notificationService.warning('Not Eligible', this.fmsSyncDetail.eligibilityReason || 'Student is not eligible for FMS synchronization.');
+      return;
+    }
+    if (this.fmsSyncDetail?.syncStatus === 'IN_PROGRESS') {
+      this.notificationService.info('In Progress', 'Synchronization is already in progress.');
+      return;
+    }
+
+    this.isPushingFms = true;
+    this.fmsRegistrationService.pushStudent(this.detail.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.isPushingFms = false;
+          if (res.syncStatus === 'SUCCESS') {
+            this.notificationService.success('FMS Sync', res.message || 'Successfully synchronized with FMS.');
+          } else {
+            this.notificationService.warning('FMS Sync', res.errorMessage || res.message || 'Synchronization did not complete.');
+          }
+          this.loadFmsSyncDetail();
+          if (this.detail) {
+            this.detail.fmsSyncStatus = res.syncStatus;
+            this.detail.fmsLastSyncedAt = res.lastSyncedAt;
+            this.detail.fmsLastErrorMessage = res.errorMessage;
+          }
+        },
+        error: (err) => {
+          this.isPushingFms = false;
+          const rawMsg = err?.error?.message || err?.error?.data?.errorMessage || 'Synchronization failed.';
+          this.notificationService.error('FMS Sync Failed', this.formatReadableSyncError(rawMsg));
+          this.loadFmsSyncDetail();
+        }
+      });
+  }
+
+  private formatReadableSyncError(rawMsg: string): string {
+    const jsonIdx = rawMsg.indexOf('{');
+    if (jsonIdx >= 0) {
+      const prefix = rawMsg.slice(0, jsonIdx).trim();
+      try {
+        const parsed = JSON.parse(rawMsg.slice(jsonIdx));
+        const detail = parsed?.detail || parsed?.message || parsed?.error || parsed?.title;
+        if (detail) {
+          return prefix ? `${prefix} ${detail}` : String(detail);
+        }
+      } catch {
+        // fallback to wrapping safely inside the modal
+      }
+    }
+    return rawMsg;
   }
 
   formatSourceAssignment(source?: string | null, consultancyName?: string | null, userName?: string | null): string {

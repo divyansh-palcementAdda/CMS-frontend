@@ -98,7 +98,7 @@ export class AddCourseModalComponent implements OnInit {
   }
 
   loadInstitutions() {
-    this.institutionService.getInstitutionsData().subscribe({
+    this.institutionService.getInstitutionsData(false).subscribe({
       next: (res) => {
         this.institutions = res.institutions || [];
         this.filteredInstitutions = [...this.institutions];

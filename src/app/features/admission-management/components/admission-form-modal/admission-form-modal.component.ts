@@ -5,7 +5,6 @@ import { ToastrService } from 'ngx-toastr';
 import { AdmissionService } from '../../../../core/services/admission.service';
 import { ConsultancyService } from '../../../../core/services/consultancy.service';
 import { InstitutionService } from '../../../../core/services/institution.service';
-import { CourseService } from '../../../../core/services/course.service';
 import { UserService } from '../../../../core/services/user.service';
 import { LocationService } from '../../../../core/services/location.service';
 import { LeadSourceService } from '../../../../core/services/lead-source.service';
@@ -27,7 +26,6 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
   private admissionService = inject(AdmissionService);
   private consultancyService = inject(ConsultancyService);
   private institutionService = inject(InstitutionService);
-  private courseService = inject(CourseService);
   private userService = inject(UserService);
   private locationService = inject(LocationService);
   private leadSourceService = inject(LeadSourceService);
@@ -280,6 +278,7 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
       eduStatus: [''],
       board: [''],
       customBoard: [''],
+      passingYear: ['', Validators.pattern('^\\d{4}$')],
       schoolOrCollegeName: [''],
       casteCategory: [''],
       customCasteCategory: [''],
@@ -314,8 +313,7 @@ export class AdmissionFormModalComponent implements OnInit, OnChanges {
       this.allUsers = data.users;
       this.filteredUsers = [...this.allUsers];
     });
-    this.institutionService.getInstitutionsData().subscribe(data => this.institutions = data.institutions);
-    this.courseService.getAllCourses()?.subscribe(data => this.courses = data);
+    this.institutionService.getInstitutionsData(false).subscribe(data => this.institutions = data.institutions);
     this.leadSourceService.getActive().subscribe(res => this.activeLeadSources = res.data);
   }
 

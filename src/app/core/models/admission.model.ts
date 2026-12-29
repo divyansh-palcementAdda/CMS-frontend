@@ -155,6 +155,7 @@ export interface AdmissionItem {
   recentEducation?: string;
   eduStatus?: string;
   board?: string;
+  passingYear?: string;
   schoolOrCollegeName?: string;
   casteCategory?: string;
 
@@ -166,6 +167,118 @@ export interface AdmissionItem {
 
   sourceNarration?: string;
   sourceHistory?: StudentSourceHistoryItem[];
+
+  fmsSyncStatus?: 'PENDING' | 'IN_PROGRESS' | 'SUCCESS' | 'FAILED' | string;
+  fmsLastSyncedAt?: string;
+  fmsLastErrorMessage?: string;
+  fmsAttemptCount?: number;
+  fmsLastTriggerType?: string;
+  fmsInitial2027Migrated?: boolean;
+}
+
+export interface FmsIntegrationStatusSummary {
+  enabled: boolean;
+  targetUrl: string;
+  openSessions: string[];
+  initialSession: string;
+  totalEligibleCount: number;
+  syncedCount: number;
+  failedCount: number;
+  inProgressCount: number;
+  pendingCount: number;
+  initialMigrationRunning: boolean;
+}
+
+export interface FmsInitialSyncPreviewItem {
+  studentId: number;
+  registrationNumber: string;
+  fullName: string;
+  admissionSource: string;
+  sourceLabel: string;
+  programName?: string;
+  courseName?: string;
+  session: string;
+  syncStatus: string;
+  lastSyncedAt?: string;
+  lastErrorMessage?: string;
+  readyToPush: boolean;
+  validationIssues: string[];
+}
+
+export interface FmsInitialSyncPreviewResponse {
+  enabled: boolean;
+  session: string;
+  openSessions: string[];
+  totalEligible: number;
+  pendingOrRetryable: number;
+  alreadySynced: number;
+  failedCount: number;
+  validationIssueCount: number;
+  initialMigrationCompletedOnce: boolean;
+  records: FmsInitialSyncPreviewItem[];
+}
+
+export interface FmsStudentPushResult {
+  studentId: number;
+  registrationNumber: string;
+  fullName: string;
+  session: string;
+  syncStatus: string;
+  triggerType?: string;
+  httpStatus?: number;
+  message: string;
+  errorMessage?: string;
+  attemptCount?: number;
+  lastSyncedAt?: string;
+  lastAttemptAt?: string;
+  skipped: boolean;
+  eligible: boolean;
+  validationErrors?: string[];
+}
+
+export interface FmsBatchSyncResponse {
+  session: string;
+  triggerType: string;
+  totalCandidates: number;
+  attemptedCount: number;
+  successCount: number;
+  failedCount: number;
+  skippedCount: number;
+  executionTimeMs: number;
+  message: string;
+  results: FmsStudentPushResult[];
+}
+
+export interface FmsSyncLogItem {
+  id: number;
+  studentId: number;
+  registrationNumber: string;
+  academicSession?: string;
+  triggerType: string;
+  syncStatus: string;
+  httpStatus?: number;
+  errorMessage?: string;
+  initiatedBy?: string;
+  durationMs?: number;
+  attemptedAt: string;
+}
+
+export interface FmsStudentSyncDetail {
+  studentId: number;
+  registrationNumber: string;
+  session?: string;
+  eligible: boolean;
+  eligibilityReason: string;
+  syncStatus: string;
+  triggerType?: string;
+  attemptCount: number;
+  lastHttpStatus?: number;
+  lastErrorMessage?: string;
+  lastSyncedAt?: string;
+  lastAttemptAt?: string;
+  initial2027Migrated: boolean;
+  validationIssues: string[];
+  recentLogs: FmsSyncLogItem[];
 }
 
 export interface StudentSourceHistoryItem {
