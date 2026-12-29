@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, Subject, forkJoin } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
-import { AdmissionPageData, AdmissionItem } from '../../core/models/admission.model';
+import { AdmissionPageData, AdmissionItem, FmsBatchSyncResponse, FmsInitialSyncPreviewResponse } from '../../core/models/admission.model';
 import { AdmissionService } from '../../core/services/admission.service';
+import { FmsRegistrationService } from '../../core/services/fms-registration.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { SidebarComponent } from '../../shared/components/sidebar/sidebar.component';
@@ -186,6 +187,7 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
   public authService = inject(AuthService);
   private courseTypeService = inject(CourseTypeService);
   private notificationService = inject(NotificationService);
+  private fmsRegistrationService = inject(FmsRegistrationService);
 
   dropdowns: {
     state: boolean,
@@ -321,6 +323,15 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
     counselorName: '',
     sourceNarration: ''
   };
+
+  // ── FMS Registration Sync Modal & Row Action State ────────────────────
+  showFmsSyncModal: boolean = false;
+  fmsSyncSession: string = '2027';
+  fmsPreviewLoading: boolean = false;
+  fmsBatchRunning: boolean = false;
+  fmsPreview: FmsInitialSyncPreviewResponse | null = null;
+  fmsBatchResult: FmsBatchSyncResponse | null = null;
+  fmsRowPushingIds: Set<number> = new Set<number>();
 
   enrollmentUpdateService = {
     bulkUpload: (file: File) => this.admissionService.bulkUpdateEnrollment(file),
@@ -2099,6 +2110,125 @@ export class AdmissionManagementComponent implements OnInit, OnDestroy {
         this.isMappingSaving = false;
         console.error('Failed to map application', err);
         this.notificationService.error('Error', err.error?.detail || err.error?.message || 'Failed to map application.');
+      }
+    });
+  }
+
+  // ── FMS Registration Synchronization Methods ──────────────────────────
+
+  isFmsRowEligible(item: AdmissionItem): boolean {
+    if (!item?.id) return false;
+    const isMapped = item.admissionSource === 'USER' || item.admissionSource === 'CONSULTANCY';
+    const isApp = (!item.totalFeesPaid || item.totalFeesPaid <= 0)
+      && (!item.focType || item.focType === 'NONE');
+    return isMapped && isApp && !item.isCancelled && !item.isDuplicateForm;
+  }
+
+  onPushStudentToFms(item: AdmissionItem): void {
+    if (!item?.id || this.fmsRowPushingIds.has(item.id) || item.fmsSyncStatus === 'IN_PROGRESS') {
+      return;
+    }
+    this.fmsRowPushingIds.add(item.id);
+    this.fmsRegistrationService.pushStudent(item.id).subscribe({
+      next: (res) => {
+        this.fmsRowPushingIds.delete(item.id!);
+        item.fmsSyncStatus = res.syncStatus;
+        item.fmsLastSyncedAt = res.lastSyncedAt;
+        item.fmsLastErrorMessage = res.errorMessage;
+        item.fmsAttemptCount = res.attemptCount;
+        if (res.syncStatus === 'SUCCESS') {
+          this.notificationService.success('FMS Sync', `${item.fullName}: ${res.message || 'Successfully synchronized with FMS.'}`);
+        } else {
+          this.notificationService.warning('FMS Sync', `${item.fullName}: ${res.errorMessage || res.message}`);
+        }
+      },
+      error: (err) => {
+        this.fmsRowPushingIds.delete(item.id!);
+        const rawMsg = err?.error?.message || err?.error?.data?.errorMessage || 'Synchronization failed.';
+        const msg = this.formatReadableSyncError(rawMsg);
+        this.notificationService.error('FMS Sync Failed', `${item.fullName}: ${msg}`);
+        this.fetchData();
+      }
+    });
+  }
+
+  private formatReadableSyncError(rawMsg: string): string {
+    const jsonIdx = rawMsg.indexOf('{');
+    if (jsonIdx >= 0) {
+      const prefix = rawMsg.slice(0, jsonIdx).trim();
+      try {
+        const parsed = JSON.parse(rawMsg.slice(jsonIdx));
+        const detail = parsed?.detail || parsed?.message || parsed?.error || parsed?.title;
+        if (detail) {
+          return prefix ? `${prefix} ${detail}` : String(detail);
+        }
+      } catch {
+        // ignore JSON parse errors
+      }
+    }
+    return rawMsg;
+  }
+
+  openFmsSyncModal(): void {
+    this.showFmsSyncModal = true;
+    this.fmsBatchResult = null;
+    this.loadFmsPreview();
+  }
+
+  closeFmsSyncModal(): void {
+    if (this.fmsBatchRunning) return;
+    this.showFmsSyncModal = false;
+  }
+
+  loadFmsPreview(): void {
+    this.fmsPreviewLoading = true;
+    this.fmsRegistrationService.previewInitialSync(this.fmsSyncSession).subscribe({
+      next: (res) => {
+        this.fmsPreview = res;
+        this.fmsPreviewLoading = false;
+      },
+      error: (err) => {
+        this.fmsPreviewLoading = false;
+        this.notificationService.error('Error', err?.error?.message || 'Failed to load FMS sync preview.');
+      }
+    });
+  }
+
+  async runFmsInitialSync(retryFailedOnly: boolean = false): Promise<void> {
+    if (this.fmsBatchRunning || !this.fmsPreview) return;
+    const count = retryFailedOnly ? this.fmsPreview.failedCount : this.fmsPreview.pendingOrRetryable;
+    if (count <= 0) {
+      this.notificationService.info('Nothing to Sync', 'All eligible mapped applications for this session are already synchronized.');
+      return;
+    }
+
+    const actionLabel = retryFailedOnly ? 'Retry Failed Records' : `Initial Session ${this.fmsPreview.session} Sync`;
+    const confirmed = await this.notificationService.confirm(
+      `Confirm ${actionLabel}`,
+      `This will push ${count} eligible mapped application record(s) from Session ${this.fmsPreview.session} to FMS. Already-synced records will be skipped automatically. Continue?`,
+      'Yes, Push to FMS',
+      'Cancel'
+    );
+    if (!confirmed) return;
+
+    this.fmsBatchRunning = true;
+    this.fmsBatchResult = null;
+    const req$ = retryFailedOnly
+      ? this.fmsRegistrationService.retryFailed(this.fmsPreview.session)
+      : this.fmsRegistrationService.executeInitialSync(this.fmsPreview.session, false);
+
+    req$.subscribe({
+      next: (res) => {
+        this.fmsBatchRunning = false;
+        this.fmsBatchResult = res;
+        this.notificationService.success('FMS Sync Completed', res.message);
+        this.loadFmsPreview();
+        this.fetchData();
+      },
+      error: (err) => {
+        this.fmsBatchRunning = false;
+        this.notificationService.error('FMS Batch Failed', err?.error?.message || 'Batch synchronization failed.');
+        this.loadFmsPreview();
       }
     });
   }

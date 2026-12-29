@@ -29,6 +29,13 @@
           </div>
         </div>
         <div class="title-actions">
+          <button class="btn-fms-push"
+            (click)="pushToFms()"
+            [disabled]="!canPushToFms"
+            [title]="fmsSyncDetail && !fmsSyncDetail.eligible ? fmsSyncDetail.eligibilityReason : fmsPushButtonLabel">
+            <span class="material-symbols-outlined" [class.spin-icon]="isPushingFms">cloud_upload</span>
+            {{ fmsPushButtonLabel }}
+          </button>
           <button class="btn-primary-fees" (click)="openAddFees()" *ngIf="!detail.isCancelled">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
@@ -386,16 +393,18 @@
                   <label>Counselled By</label>
                   <div class="inline-row space-between">
                     <p>{{ detail.counselorName || 'N/A' }}</p>
-                    <div class="fee-status-toggle">
-                      <label>Fees Status</label>
-                      <div class="toggle-container">
-                        <span class="status-label" [class.unpaid]="!detail.fiftyPercentFeesPaid">Paid</span>
-                        <label class="switch">
+                    <div class="detail-fee-status-card">
+                      <span class="fee-status-caption">Fees Status</span>
+                      <div class="fee-pill-control"
+                        [class.is-paid]="detail.fiftyPercentFeesPaid"
+                        [class.is-provisional]="!detail.fiftyPercentFeesPaid && (detail.totalFeesPaid || 0) > 0">
+                        <span class="pill-paid-text" [class.active]="detail.fiftyPercentFeesPaid">Paid</span>
+                        <label class="switch" title="Toggle 50% fee payment status">
                           <input type="checkbox" #feeToggle [checked]="detail.fiftyPercentFeesPaid"
                             (click)="toggleFeeStatus($event)">
                           <span class="slider round"></span>
                         </label>
-                        <span class="status-badge"
+                        <span class="fee-pill-badge"
                           [class.fee-status-unpaid]="!detail.fiftyPercentFeesPaid && (detail.totalFeesPaid || 0) <= 0"
                           [class.fee-status-provisional]="(detail.totalFeesPaid || 0) > 0 && !detail.fiftyPercentFeesPaid"
                           [class.fee-status-fifty]="detail.fiftyPercentFeesPaid">
@@ -718,6 +727,102 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- FMS Registration Synchronization Status & Audit -->
+      <section class="fee-history-section fms-sync-section" id="fmsSyncSection">
+        <div class="source-history-header">
+          <div class="source-history-title-wrap">
+            <div class="source-history-icon" style="background: #ecfdf5; color: #059669;">
+              <span class="material-symbols-outlined">sync</span>
+            </div>
+            <div>
+              <h3>FMS Registration Synchronization</h3>
+              <p class="source-history-subtitle">External intake API synchronization status, payload readiness, and attempt logs</p>
+            </div>
+          </div>
+          <div class="fms-header-right" *ngIf="fmsSyncDetail">
+            <span class="fms-status-pill"
+              [class.status-success]="fmsSyncDetail.syncStatus === 'SUCCESS'"
+              [class.status-failed]="fmsSyncDetail.syncStatus === 'FAILED'"
+              [class.status-progress]="fmsSyncDetail.syncStatus === 'IN_PROGRESS'"
+              [class.status-pending]="fmsSyncDetail.syncStatus === 'PENDING'">
+              {{ fmsSyncDetail.syncStatus }}
+            </span>
+            <button class="btn-fms-push-sm" (click)="pushToFms()" [disabled]="!canPushToFms">
+              {{ fmsPushButtonLabel }}
+            </button>
+          </div>
+        </div>
+
+        <div class="fms-detail-card" *ngIf="fmsSyncDetail">
+          <div class="fms-meta-grid">
+            <div class="fms-meta-item">
+              <label>Eligibility</label>
+              <span [class.text-ok]="fmsSyncDetail.eligible" [class.text-warn]="!fmsSyncDetail.eligible">
+                {{ fmsSyncDetail.eligible ? 'Eligible' : 'Not Eligible' }} — {{ fmsSyncDetail.eligibilityReason }}
+              </span>
+            </div>
+            <div class="fms-meta-item">
+              <label>Last Synced Timestamp</label>
+              <span>{{ fmsSyncDetail.lastSyncedAt ? (fmsSyncDetail.lastSyncedAt | date: 'dd MMM yyyy, hh:mm:ss a') : 'Not yet synced' }}</span>
+            </div>
+            <div class="fms-meta-item">
+              <label>Attempts / Trigger</label>
+              <span>{{ fmsSyncDetail.attemptCount }} attempt(s) {{ fmsSyncDetail.triggerType ? '(' + fmsSyncDetail.triggerType + ')' : '' }}</span>
+            </div>
+            <div class="fms-meta-item">
+              <label>Last HTTP Status</label>
+              <span>{{ fmsSyncDetail.lastHttpStatus || 'N/A' }}</span>
+            </div>
+          </div>
+
+          <div class="fms-error-banner" *ngIf="fmsSyncDetail.lastErrorMessage">
+            <strong>Last Error:</strong> {{ fmsSyncDetail.lastErrorMessage }}
+          </div>
+
+          <div class="fms-validation-box" *ngIf="fmsSyncDetail.validationIssues && fmsSyncDetail.validationIssues.length > 0">
+            <strong>Required / Invalid Fields for FMS:</strong>
+            <ul>
+              <li *ngFor="let issue of fmsSyncDetail.validationIssues">{{ issue }}</li>
+            </ul>
+          </div>
+
+          <div class="history-table-container" *ngIf="fmsSyncDetail.recentLogs && fmsSyncDetail.recentLogs.length > 0" style="margin-top: 16px;">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Attempted At</th>
+                  <th>Trigger</th>
+                  <th>Status</th>
+                  <th>HTTP</th>
+                  <th>Duration</th>
+                  <th>Initiated By</th>
+                  <th>Error / Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let logItem of fmsSyncDetail.recentLogs">
+                  <td>{{ logItem.attemptedAt | date: 'dd MMM yyyy, hh:mm:ss a' }}</td>
+                  <td><span class="mapping-type-pill">{{ logItem.triggerType }}</span></td>
+                  <td>
+                    <span class="fms-status-pill"
+                      [class.status-success]="logItem.syncStatus === 'SUCCESS'"
+                      [class.status-failed]="logItem.syncStatus === 'FAILED'"
+                      [class.status-progress]="logItem.syncStatus === 'IN_PROGRESS'"
+                      [class.status-pending]="logItem.syncStatus === 'PENDING'">
+                      {{ logItem.syncStatus }}
+                    </span>
+                  </td>
+                  <td>{{ logItem.httpStatus || '-' }}</td>
+                  <td>{{ logItem.durationMs != null ? (logItem.durationMs + ' ms') : '-' }}</td>
+                  <td>{{ logItem.initiatedBy || 'System' }}</td>
+                  <td>{{ logItem.errorMessage || 'Synchronized successfully' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
